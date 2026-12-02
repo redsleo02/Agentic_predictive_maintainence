@@ -12,3 +12,6 @@ build/
 node_modules/
 .DS_Store
 data/
+
+# Business case workbooks stay local (public repository)
+docs/business-case/
