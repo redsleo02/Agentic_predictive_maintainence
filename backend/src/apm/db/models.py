@@ -385,3 +385,50 @@ class Notification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     responded_at: Mapped[datetime | None] = mapped_column(DateTime)
     requested_start: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+# --------------------------------------------------------------------------- simulation
+
+
+class SimulationRun(Base):
+    """One run of the synthetic fleet simulator.
+
+    ``reference_date`` is the simulated "now": telemetry covers [start, reference_date),
+    while ground-truth events are also drawn for a look-ahead period after it, so some
+    machines are degrading at "now" and fail later.
+    """
+
+    __tablename__ = "simulation_run"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    start: Mapped[datetime] = mapped_column(DateTime)
+    reference_date: Mapped[datetime] = mapped_column(DateTime)
+    lookahead_end: Mapped[datetime] = mapped_column(DateTime)
+    freq_minutes: Mapped[int] = mapped_column(Integer)
+    seed: Mapped[int] = mapped_column(Integer)
+    telemetry_path: Mapped[str] = mapped_column(String(500))
+
+    failures: Mapped[list[SimulatedFailure]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class SimulatedFailure(Base):
+    """Ground truth: when a failure mode started degrading and when it fails.
+
+    Analysis and planning modules must NOT read this table; it is for evaluation only.
+    """
+
+    __tablename__ = "simulated_failure"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("simulation_run.id"))
+    machine_id: Mapped[int] = mapped_column(ForeignKey("machine.id"))
+    failure_mode_id: Mapped[int] = mapped_column(ForeignKey("failure_mode.id"))
+    onset: Mapped[datetime] = mapped_column(DateTime)
+    failure: Mapped[datetime] = mapped_column(DateTime)
+    restored: Mapped[datetime] = mapped_column(DateTime)
+
+    run: Mapped[SimulationRun] = relationship(back_populates="failures")
+    failure_mode: Mapped[FailureMode] = relationship()
