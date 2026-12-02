@@ -6,22 +6,22 @@ Train: data before **2026-07-28**. Test: 2026-07-28 to 2026-11-30 (6,250 machine
 
 | Metric | rules-v1 | ml-hgb-v1 |
 |---|---|---|
-| Failures detected before they happen | 93 % | 98 % |
-| … at least 3 days ahead (time to schedule) | 90 % | 98 % |
-| Median warning lead time (days) | 19.75 | 26.69 |
-| False-alarm days per machine-month | 0.49 | 1.63 |
-| Failure mode correct (on alarms) | 61 % | 80 % |
-| RUL error, MAE (days, last 30 days) | 12.82 | 5.57 |
-| 7-day: ROC-AUC | 0.93 | 0.92 |
-| 7-day: PR-AUC | 0.59 | 0.63 |
-| 7-day: precision / recall | 57 % / 56 % | 60 % / 63 % |
-| 7-day: Brier score (lower is better) | 0.03 | 0.03 |
-| 30-day: ROC-AUC | 0.81 | 0.84 |
-| 30-day: PR-AUC | 0.68 | 0.74 |
-| 30-day: precision / recall | 81 % / 48 % | 66 % / 65 % |
-| 30-day: Brier score (lower is better) | 0.10 | 0.10 |
+| Failures detected before they happen | 87 % | 87 % |
+| … at least 3 days ahead (time to schedule) | 83 % | 87 % |
+| Median warning lead time (days) | 15.99 | 20.98 |
+| False-alarm days per machine-month | 0.41 | 0.45 |
+| Failure mode correct (on alarms) | 81 % | 90 % |
+| RUL error, MAE (days, last 30 days) | 6.96 | 4.97 |
+| 7-day: ROC-AUC | 0.93 | 0.91 |
+| 7-day: PR-AUC | 0.65 | 0.59 |
+| 7-day: precision / recall | 58 % / 67 % | 65 % / 50 % |
+| 7-day: Brier score (lower is better) | 0.02 | 0.02 |
+| 30-day: ROC-AUC | 0.78 | 0.80 |
+| 30-day: PR-AUC | 0.55 | 0.63 |
+| 30-day: precision / recall | 77 % / 44 % | 75 % / 52 % |
+| 30-day: Brier score (lower is better) | 0.07 | 0.06 |
 
-Base rates: 5.1% of test machine-days are ≤ 7 days before a failure, 19.2% are ≤ 30 days before one.
+Base rates: 2.5% of test machine-days are ≤ 7 days before a failure, 10.3% are ≤ 30 days before one.
 
 ## Detection per failure mode
 
@@ -29,25 +29,23 @@ Base rates: 5.1% of test machine-days are ≤ 7 days before a failure, 19.2% are
 
 | Failure mode | Failures | Detected | Median lead (days) |
 |---|---|---|---|
-| AIR_FILTER_CLOG | 15 | 15 | 22.48 |
-| COOLER_FOULING | 8 | 7 | 29.04 |
-| DRYER_FAILURE | 1 | 1 | 9.12 |
-| INLET_VALVE_LEAK | 3 | 3 | 14.71 |
-| MOTOR_OVERHEAT | 2 | 2 | 6.30 |
-| OIL_DEGRADATION | 9 | 8 | 14.98 |
-| OIL_SEPARATOR_CLOG | 3 | 2 | 17.76 |
+| AIR_FILTER_CLOG | 11 | 11 | 14.99 |
+| COOLER_FOULING | 3 | 3 | 17.36 |
+| DRYER_FAILURE | 1 | 1 | 8.61 |
+| MOTOR_OVERHEAT | 2 | 2 | 3.53 |
+| OIL_DEGRADATION | 2 | 0 | n/a |
+| OIL_SEPARATOR_CLOG | 4 | 3 | 17.82 |
 
 **ml-hgb-v1**
 
 | Failure mode | Failures | Detected | Median lead (days) |
 |---|---|---|---|
-| AIR_FILTER_CLOG | 15 | 15 | 29.43 |
-| COOLER_FOULING | 8 | 8 | 29.21 |
-| DRYER_FAILURE | 1 | 1 | 27.12 |
-| INLET_VALVE_LEAK | 3 | 3 | 26.25 |
-| MOTOR_OVERHEAT | 2 | 2 | 7.30 |
-| OIL_DEGRADATION | 9 | 8 | 21.09 |
-| OIL_SEPARATOR_CLOG | 3 | 3 | 28.52 |
+| AIR_FILTER_CLOG | 11 | 11 | 20.98 |
+| COOLER_FOULING | 3 | 3 | 19.36 |
+| DRYER_FAILURE | 1 | 1 | 8.61 |
+| MOTOR_OVERHEAT | 2 | 0 | n/a |
+| OIL_DEGRADATION | 2 | 1 | 21.80 |
+| OIL_SEPARATOR_CLOG | 4 | 4 | 23.47 |
 
 ## How to read this
 

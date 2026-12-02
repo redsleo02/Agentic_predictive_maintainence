@@ -10,6 +10,9 @@ Assumptions (based on typical screw compressor behaviour, not on real AeroComp d
 - Occurrence rates are given per 4,000 running hours (a typical service interval) and
   grow ~8 % per year of machine age. A 24/7 machine therefore sees ~4x as many
   failures per year as a one-shift machine.
+- ``RATE_CALIBRATION`` scales all rates. It is set so that the demo fleet sees about one
+  to one and a half breakdowns per machine and year without predictive maintenance, in line
+  with the service cost assumptions of the business case (AeroComp_Business_Case.xlsx).
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 EffectKind = Literal["add", "mul", "noise"]
+
+RATE_CALIBRATION = 0.5
 
 
 @dataclass(frozen=True)

@@ -35,7 +35,7 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
   across air intake filter 8σ above normal, trend +0.7σ/day, estimated failure in ~11
   days") and the sensor charts where the rising filter pressure drop is visible.
 - Say: the model learns each machine's normal behaviour (load, temperature, season) and
-  flags deviations; back-test: 98 % of failures warned in time, median 27 days ahead
+  flags deviations; back-test: 87 % of failures warned at least 3 days ahead, median 21 days ahead
   (`docs/phase2-evaluation.md`).
 
 ## 3. From diagnosis to a plan (2 min)
@@ -76,9 +76,11 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
-- Breakdowns 41 → 7, availability 98.99 % → 99.85 %.
-- AeroComp's service cost about the same (+3 %), but customers' lost production down by
-  about 70 %: the value a Connected Care contract can capture.
+- Breakdowns 23 → 5, availability 99.46 % → 99.91 %.
+- AeroComp's service cost −38 % (fewer emergency call-outs and overtime repairs), customers'
+  lost production −79 %: the value a Connected Care contract can capture.
+- Per machine and year: service cost ≈ 1,180 € vs a Connected Care price of 4,000 CHF
+  (business case, `AeroComp_Business_Case_v2.xlsx`).
 - Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
 
 ## If something goes wrong

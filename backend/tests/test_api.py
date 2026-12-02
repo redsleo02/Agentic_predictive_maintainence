@@ -64,7 +64,7 @@ def test_plan_schedule_and_jobs(client):
     assert client.get("/api/jobs?status=bogus").status_code == 400
 
     sched = client.get("/api/schedule").json()
-    assert len(sched["technicians"]) == 8
+    assert len(sched["technicians"]) == 4
     visits = [v for t in sched["technicians"] for v in t["visits"]]
     assert len(visits) == r["scheduled"]
 

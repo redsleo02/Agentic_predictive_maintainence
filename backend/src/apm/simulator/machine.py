@@ -27,7 +27,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 import pandas as pd
 
-from apm.simulator.profiles import PROFILES
+from apm.simulator.profiles import PROFILES, RATE_CALIBRATION
 
 SIGNAL_COLUMNS = [
     "running",
@@ -140,7 +140,8 @@ def sample_events(
     events: list[FailureEvent] = []
     for code in spec.failure_modes:
         profile = PROFILES[code]
-        lam = profile.rate_per_4000h * expected_running_hours / 4000 * age_factor
+        lam = (profile.rate_per_4000h * RATE_CALIBRATION * expected_running_hours / 4000
+               * age_factor)  # fmt: skip
         n = rng.poisson(lam)
         failures = sorted(start + timedelta(seconds=float(s)) for s in rng.uniform(0, span_s, n))
         last_restored = None

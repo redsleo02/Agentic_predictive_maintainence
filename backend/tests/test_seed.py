@@ -22,7 +22,7 @@ def test_summary_counts(seeded):
     _, summary = seeded
     assert summary.customers == 10
     assert summary.machines == 50
-    assert summary.technicians == 8
+    assert summary.technicians == 4
     assert summary.failure_modes == 8
     assert summary.parts == 33
 

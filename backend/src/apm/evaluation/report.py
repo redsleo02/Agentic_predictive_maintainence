@@ -31,7 +31,9 @@ def _saving_pct(base: StrategyResult, r: StrategyResult) -> float:
     return 100 * (1 - r.total_cost / base.total_cost) if base.total_cost else 0.0
 
 
-def strategy_markdown(results: list[StrategyResult], extra_notes: list[str] | None = None) -> str:
+def strategy_markdown(
+    results: list[StrategyResult], extra_notes: list[str] | None = None, n_machines: int = 50
+) -> str:
     by = {r.name: r for r in results}
     base = by.get("reactive", results[0])
     weeks = results[0].weeks
@@ -109,10 +111,23 @@ def strategy_markdown(results: list[StrategyResult], extra_notes: list[str] | No
             f"- **Value for customers:** lost production (breakdowns + planned stops) "
             f"{_eur(cust_base)} → {_eur(cust_pred)} in {weeks} weeks, about "
             f"{_eur((cust_base - cust_pred) * year)} per year for this fleet.",
-            "- **EBIT (AeroComp):** the service organisation's own cost stays about the same; "
-            "the EBIT effect comes from the contract model: uptime guarantees without penalty "
-            "risk, outcome-based fees or higher Connected Care prices that capture part of the "
-            "customer value above, and fewer unplanned overtime jobs.",
+            (
+                f"- **EBIT (AeroComp):** the service organisation's own cost falls by "
+                f"{-svc_change:.0f} %, which raises the margin of every service contract. "
+                if svc_change < -5
+                else "- **EBIT (AeroComp):** the service organisation's own cost stays about "
+                "the same. "
+            )
+            + "On top, the contract model can capture part of the customer value: uptime "
+            "guarantees without penalty risk, outcome-based fees or a higher Connected Care "
+            "price.",
+            f"- **Per machine and year** (input for the business case): service cost "
+            f"{_eur(base.service_cost / n_machines * year)} → "
+            f"{_eur(pred.service_cost / n_machines * year)}, breakdowns "
+            f"{base.breakdowns / n_machines * year:.2f} → "
+            f"{pred.breakdowns / n_machines * year:.2f}, "
+            f"customers' lost production {_eur(cust_base / n_machines * year)} → "
+            f"{_eur(cust_pred / n_machines * year)}.",
             "- **Recurring revenue:** not simulated. The uptime difference is the argument for "
             "selling and renewing Connected Care subscriptions.",
         ]

@@ -1,35 +1,35 @@
 # Phase 3: scheduling benchmark
 
-8 replayed weeks (2026-10-05 to 2026-11-23), 57 jobs in total. Each Monday: ML assessment with data known at that time, then both planners plan the same jobs for Mon-Sat. Costs use the same model for both (see `optimizer/model.py`).
+8 replayed weeks (2026-10-05 to 2026-11-23), 21 jobs in total. Each Monday: ML assessment with data known at that time, then both planners plan the same jobs for Mon-Sat. Costs use the same model for both (see `optimizer/model.py`).
 
 | KPI (sum over all weeks) | optimized | naive |
 |---|---|---|
-| Jobs scheduled | 55 / 57 | 56 / 57 |
-| Breakdowns prevented by planned visits | 36 | 35 |
+| Jobs scheduled | 21 / 21 | 21 / 21 |
+| Breakdowns prevented by planned visits | 19 | 20 |
 | Code Red jobs scheduled | 0 / 0 | 0 / 0 |
-| Predictive visits in idle windows (mean share) | 8% | 0% |
-| Production stop for maintenance (h) | 80.0 | 82.0 |
-| Travel (km) | 10,177 | 9,640 |
-| Service cost: travel + overtime + Saturday (EUR) | 16,049 | 14,170 |
-| Production loss from maintenance (EUR) | 174,645 | 174,490 |
-| Risk cost of waiting (EUR) | 251,141 | 446,950 |
-| Risk cost of unscheduled jobs (EUR) | 63,600 | 6,922 |
-| **Total expected cost (EUR)** | **505,435** | **642,532** |
+| Predictive visits in idle windows (mean share) | 9% | 0% |
+| Production stop for maintenance (h) | 24.0 | 30.0 |
+| Travel (km) | 1,235 | 1,104 |
+| Service cost: travel + overtime + Saturday (EUR) | 2,335 | 1,639 |
+| Production loss from maintenance (EUR) | 22,140 | 28,140 |
+| Risk cost of waiting (EUR) | 35,013 | 31,399 |
+| Risk cost of unscheduled jobs (EUR) | 0 | 0 |
+| **Total expected cost (EUR)** | **59,488** | **61,178** |
 
-*Breakdowns prevented* counts developing failures that a planned visit catches before they break, including failures that would only have happened after the replayed weeks. For scale: 23 breakdowns fall inside the replayed weeks in the simulation, which runs without maintenance interventions, i.e. what a purely reactive strategy (repair after breakdown) would suffer.
+*Breakdowns prevented* counts developing failures that a planned visit catches before they break, including failures that would only have happened after the replayed weeks. For scale: 9 breakdowns fall inside the replayed weeks in the simulation, which runs without maintenance interventions, i.e. what a purely reactive strategy (repair after breakdown) would suffer.
 
 ## Per week
 
 | Week | Jobs | Prevented (opt / naive) | Total cost optimized | Total cost naive |
 |---|---|---|---|---|
-| 2026-10-05 | 10 | 8 / 8 | 83,681 | 82,338 |
-| 2026-10-12 | 6 | 3 / 3 | 64,927 | 67,156 |
-| 2026-10-19 | 8 | 3 / 3 | 132,977 | 267,296 |
-| 2026-10-26 | 7 | 5 / 5 | 84,883 | 85,209 |
-| 2026-11-02 | 9 | 6 / 6 | 32,079 | 32,792 |
-| 2026-11-09 | 6 | 4 / 4 | 36,198 | 36,198 |
-| 2026-11-16 | 6 | 3 / 3 | 29,768 | 29,768 |
-| 2026-11-23 | 5 | 4 / 3 | 40,922 | 41,775 |
+| 2026-10-05 | 3 | 3 / 3 | 20,709 | 20,781 |
+| 2026-10-12 | 2 | 2 / 2 | 5,575 | 5,575 |
+| 2026-10-19 | 2 | 2 / 2 | 7,316 | 7,316 |
+| 2026-10-26 | 3 | 3 / 3 | 7,252 | 7,261 |
+| 2026-11-02 | 3 | 3 / 3 | 3,689 | 3,689 |
+| 2026-11-09 | 4 | 4 / 4 | 7,328 | 8,501 |
+| 2026-11-16 | 3 | 1 / 2 | 6,736 | 7,172 |
+| 2026-11-23 | 1 | 1 / 1 | 883 | 883 |
 
 ## Notes
 

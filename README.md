@@ -56,9 +56,9 @@ All seeded companies and people are fictional; city coordinates are real.
 
 | | |
 |---|---|
-| Customers | 10 (basic / standard / premium contracts), 15 sites across Germany |
+| Customers | 10 (basic / standard / premium contracts), 15 sites in south-west Germany (pilot service region of ~200 km) |
 | Machines | 50 compressors, 5 models (oil-injected screw 11–75 kW, oil-free 37 kW) |
-| Technicians | 8, with different skills and home bases, plus absences |
+| Technicians | 4 (Stuttgart, Ulm, Mannheim, Freiburg), with different skills, plus absences |
 | Failure modes | 8 (bearing wear, filter clogging, oil degradation, separator, inlet valve, motor, cooler, dryer) |
 | Spare parts | 33 SKUs with stock, safety stock, reorder point, lead time |
 | Calendars | Machine usage patterns (1-shift to 24/7) and customer blackout windows |
@@ -77,7 +77,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 - Machines run only within the customer's usage schedule (plants close over Christmas unless 24/7).
 - Each failure mode has a degradation phase (days to weeks) during which specific signals drift,
   with most change near the end; symptom strength varies per event.
-- Failure rates scale with running hours and machine age (~3 failures per machine-year on average).
+- Failure rates scale with running hours and machine age; calibrated to about 1.5 breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
 - After a breakdown the machine is down for SLA response time + repair time.
 - Sensor data includes noise, day-to-day variation, spikes and dropouts; stopped machines report no values.
 
@@ -91,8 +91,8 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    mode, remaining useful life, a health score and a plain-language explanation.
 3. **Back-test** on the simulator's ground truth, see
    [docs/phase2-evaluation.md](docs/phase2-evaluation.md). Headline (one seed): the ML
-   analyzer warns before 98 % of failures, median 27 days ahead, names the failure mode
-   correctly 80 % of the time, at ~1.6 false-alarm days per machine-month.
+   analyzer warns at least 3 days ahead for 87 % of failures, median 21 days ahead, names
+   the failure mode correctly 90 % of the time, at ~0.5 false-alarm days per machine-month.
 
 ## Scheduling (Phase 3)
 
@@ -109,7 +109,10 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    whenever that pays off.
 4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
    free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
-   weeks: −21 % total expected cost, most of it from handling the expensive risks first.
+   weeks in the compact pilot region: −3 % total expected cost (mostly less production stop
+   through idle windows). With few, nearby jobs, simple dispatching is already close to
+   optimal; in an earlier, spread-out and busier setup (8 technicians across Germany) the
+   optimizer saved 21 %. The value of optimization grows with network size and workload.
 
 ## Agent (Phase 4)
 
@@ -230,10 +233,10 @@ assessment sees the repair). Full results and limitations:
 
 | 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
 |---|---|---|---|
-| Breakdowns | 41 | 37 | **7** |
-| Availability | 98.99 % | 99.09 % | **99.85 %** |
-| AeroComp service cost | 59 k€ | 71 k€ | 61 k€ |
-| Total incl. customers' lost production | 2.70 M€ | 2.38 M€ | **0.81 M€** |
+| Breakdowns | 23 | 20 | **5** |
+| Availability | 99.46 % | 99.52 % | **99.91 %** |
+| AeroComp service cost | 29.5 k€ | 41.9 k€ | **18.2 k€** |
+| Total incl. customers' lost production | 521 k€ | 517 k€ | **122 k€** |
 
 Synthetic data, one seed: the simulator and the features share the same assumptions, so
 real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes
