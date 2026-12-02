@@ -20,13 +20,15 @@ backend/            Python package `apm`
   src/apm/analysis/   rule-based + ML analyzers, back-test, fleet assessment
   src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
   src/apm/agents/     maintenance coordination agent (Claude) and its tools
+  src/apm/parts/      spare parts forecast, reorder policy, order proposals
+  src/apm/erp/        SAP integration: adapter interface, mock SAP, sync
   src/apm/api/        FastAPI backend for the portals
 web/                internal + customer portal (React + TypeScript, Vite)
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: spare parts planning with SAP (mock), end-to-end evaluation.
+Coming next: end-to-end evaluation (Phase 8).
 
 ## Quick start
 
@@ -179,3 +181,32 @@ The full loop: agent drafts → dispatcher approves (*Agent & approvals*) → cu
 or reschedules → re-plan → technician visit → *Mark done* (*Jobs*). Confirmed jobs are
 fixed appointments for the planner. Notifications are shown in the portal; e-mail or push
 delivery is not implemented.
+
+## Spare parts & SAP (Phase 7)
+
+![Spare parts planning](docs/img-spare-parts.png)
+
+```bash
+uv run apm parts report               # forecast and reorder figures per part
+uv run apm parts plan                 # create orders (< 500 EUR auto-approved)
+uv run apm sap sync                   # push approved orders, receive deliveries, pull stock
+uv run apm sap sync --advance-days 14 # demo: let deliveries due in 14 days arrive
+```
+
+1. **Forecast** (8 weeks, per part): parts of planned jobs; predicted failures without a
+   job yet (P(failure within 30 days) × parts of the likely failure mode, in the week of the
+   predicted failure); normal wear from week 5 on, using failure rates estimated from the
+   service history and each machine's planned running hours.
+2. **Reorder policy** (weekly review): safety stock = 1.65 × √(demand over lead time + 1
+   week) for a 95 % service level (at least the configured minimum), reorder point = demand
+   over the lead time + safety stock, order up to demand over lead time + 1 week + safety
+   stock. The "order by" date is when projected stock would fall below the safety stock,
+   minus the lead time.
+3. **Orders**: below 500 EUR approved automatically, larger ones wait in *Agent &
+   approvals*. The agent can run the same planning (`plan_parts_orders`).
+4. **SAP**: a mock SAP (`APM_SAP_MOCK_PATH`, default `data/sap_mock.json`) masters stock,
+   turns approved orders into purchase requisitions, delivers them on the due date and books
+   goods issues when a job is marked done. `erp/s4hana.py` documents the OData APIs a real
+   S/4HANA connection would use.
+
+Existing databases are upgraded automatically: new tables and columns are added on start.

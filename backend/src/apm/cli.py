@@ -82,6 +82,17 @@ def main(argv: list[str] | None = None) -> None:
     srv.add_argument("--host", default="127.0.0.1")
     srv.add_argument("--port", type=int, default=8000)
 
+    pt = sub.add_parser("parts", help="Spare parts planning")
+    pt_sub = pt.add_subparsers(dest="parts_command", required=True)
+    pt_sub.add_parser("report", help="Forecast and reorder figures per part")
+    pp = pt_sub.add_parser("plan", help="Create purchase orders for parts below reorder point")
+    pp.add_argument("--auto-approve-below", type=float, default=500.0, help="EUR; 0 = never")
+    sp = sub.add_parser("sap", help="Mock SAP integration")
+    sp_sub = sp.add_subparsers(dest="sap_command", required=True)
+    sync_p = sp_sub.add_parser("sync", help="Push approved orders, receive deliveries, pull stock")
+    sync_p.add_argument("--advance-days", type=int, default=0,
+                        help="Pretend this many days passed (lets deliveries arrive)")  # fmt: skip
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
 
@@ -132,6 +143,8 @@ def main(argv: list[str] | None = None) -> None:
         uvicorn.run(create_app(engine), host=args.host, port=args.port)
     elif args.command == "agent":
         _cmd_agent(engine, args)
+    elif args.command in ("parts", "sap"):
+        _cmd_parts(engine, args)
     elif args.command == "benchmark":
         from pathlib import Path
 
@@ -307,6 +320,42 @@ def _cmd_agent(engine, args) -> None:
         f"tools: {', '.join(result.tool_calls) or '-'}"
         f"; details: apm agent log {result.run_id}]"
     )
+
+
+def _cmd_parts(engine, args) -> None:
+    from apm.analysis.data import latest_run
+    from apm.erp import get_erp, sync_erp
+    from apm.parts import inventory_kpis, parts_report, plan_orders
+
+    create_all(engine)
+    with session_scope(engine) as session:
+        now = latest_run(session).reference_date
+        if args.command == "sap":
+            summary = sync_erp(session, get_erp(), (now + timedelta(days=args.advance_days)).date())
+            print(f"SAP sync ({summary['today']}): {len(summary['pushed'])} requisitions created, "
+                  f"{len(summary['received'])} deliveries received, "
+                  f"{summary['stock_updates']} stock levels updated")  # fmt: skip
+            for p in summary["pushed"]:
+                print(f"  -> {p['sap']}: {p['qty']} x {p['sku']}")
+            for d in summary["received"]:
+                print(f"  <- {d['sap']}: {d['qty']} x {d['sku']} delivered")
+        elif args.parts_command == "plan":
+            for po in plan_orders(session, now, args.auto_approve_below):
+                state = "auto-approved" if po.auto_approved else "needs approval"
+                print(f"order {po.id}: {po.quantity} x part {po.part_id} ({state}): {po.reason}")
+        else:
+            rows = parts_report(session, now)
+            print(inventory_kpis(rows))
+            print(
+                f"{'SKU':<28}{'stock':>6}{'order':>6}{'SS':>7}{'ROP':>7}{'S':>7}"
+                "  next 8 weeks demand"
+            )
+            for r in rows:
+                weekly = [sum(v) for v in zip(*r["forecast"].values(), strict=True)]
+                flag = " <- order" if r["order_qty"] else ""
+                print(f"{r['sku']:<28}{r['stock']:>6}{r['on_order']:>6}{r['safety_stock']:>7.1f}"
+                      f"{r['reorder_point']:>7.1f}{r['order_up_to']:>7.1f}  "
+                      f"{' '.join(f'{w:.1f}' for w in weekly)}{flag}")  # fmt: skip
 
 
 def _pct(v: float) -> str:

@@ -12,7 +12,7 @@ prioritized schedule → dashboard), then add depth to each module.
 | Agents | LLM with tool calling (agent calls solver, DB, notifications as tools) | Agents handle decisions, exceptions and explanations; the solver does the math |
 | Data | PostgreSQL + TimescaleDB (SQLite/Parquet for the first prototype) | Time-series + relational data in one place |
 | Frontend | React + TypeScript (Vite), Leaflet map, hand-built SVG charts | One codebase for internal and customer portal; served by the API |
-| Integration | SAP adapter interface (mock first) | Unblocks development without SAP access |
+| Integration | SAP adapter interface: mock SAP (JSON file) now, S/4HANA OData later | Unblocks development without SAP access |
 | Dev | Monorepo, Docker Compose, GitHub Actions CI | Easy to run locally and in demos |
 
 ## Phases
@@ -77,11 +77,14 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Planner keeps confirmed jobs as fixed appointments; re-planning keeps unchanged jobs so sent notifications stay valid
 - [ ] Later: real authentication per customer user, e-mail / web push delivery, custom operating hours per weekday
 
-### Phase 7: Spare parts planning & SAP (≈ 2 weeks)
-- [ ] Demand forecast from predicted jobs + baseline
-- [ ] Reorder point / safety stock / JIT order proposals
-- [ ] Mock SAP adapter → real SAP integration once access is available
-- [ ] Inventory view in internal portal
+### Phase 7: Spare parts planning & SAP ✅
+- [x] Weekly demand forecast (8 weeks) per part: planned jobs, predicted failures (P(failure) × parts at the predicted date), normal wear (failure rates estimated from service history × planned running hours)
+- [x] Reorder policy: safety stock for 95 % service level, reorder point, order-up-to level, just-in-time "order by" date
+- [x] Automatic order proposals; orders below 500 EUR auto-approved, larger ones to the approvals inbox; agent tool `plan_parts_orders`
+- [x] Mock SAP adapter (stock master, purchase requisitions, deliveries, goods issues) + sync; documented S/4HANA OData stub
+- [x] Parts consumed when a job is marked done; jobs waiting for parts become available after delivery
+- [x] Spare parts page in the internal portal
+- [x] Lightweight schema migration (missing columns are added on start)
 
 ### Phase 8: Evaluation & demo hardening
 - [ ] End-to-end simulation: run months of virtual time, compare agentic vs baseline strategy on all KPIs

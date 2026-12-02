@@ -9,6 +9,7 @@ import { Inbox } from "./pages/Inbox";
 import { Jobs } from "./pages/Jobs";
 import { Machine } from "./pages/Machine";
 import { Schedule } from "./pages/Schedule";
+import { Inventory } from "./pages/Inventory";
 import { CustomerPicker, CustomerPortal } from "./pages/customer/CustomerPortal";
 import "./styles.css";
 
@@ -35,6 +36,7 @@ function App() {
           <NavLink to="/fleet">Fleet &amp; customers</NavLink>
           <NavLink to="/jobs">Jobs</NavLink>
           <NavLink to="/schedule">Schedule</NavLink>
+          <NavLink to="/parts">Spare parts</NavLink>
           <NavLink to="/inbox">Agent &amp; approvals {pending > 0 && <span className="badge-count">{pending}</span>}</NavLink>
         </nav>
         <p className="small muted" style={{ padding: "20px 10px" }}><a href="/customer">Customer portal (demo) →</a></p>
@@ -46,6 +48,7 @@ function App() {
           <Route path="/machines/:id" element={<Machine />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/schedule" element={<Schedule />} />
+          <Route path="/parts" element={<Inventory />} />
           <Route path="/inbox" element={<Inbox onChange={summary.reload} />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>

@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 from apm.agents.tools import (
     ToolContext,
     ToolError,
-    check_parts,
     get_machine_details,
     get_technicians,
     list_jobs,
@@ -35,6 +34,7 @@ from apm.db import create_all, get_engine, session_scope
 from apm.db.models import (
     AgentRun,
     Customer,
+    ErpSync,
     FailureMode,
     JobStatus,
     Machine,
@@ -49,8 +49,10 @@ from apm.db.models import (
     SimulationRun,
     Technician,
 )
+from apm.erp import ErpAdapter, consume_job_parts, get_erp, sync_erp
 from apm.optimizer.problem import latest_assessments
 from apm.optimizer.record import plan_week
+from apm.parts import inventory_kpis, parts_report, plan_orders
 from apm.seed.reference import SIGNALS
 
 AT_RISK = 0.5
@@ -61,8 +63,11 @@ class TextIn(BaseModel):
     text: str
 
 
-def create_app(engine: Engine | None = None, web_dist: Path | None = WEB_DIST) -> FastAPI:
+def create_app(
+    engine: Engine | None = None, web_dist: Path | None = WEB_DIST, erp: ErpAdapter | None = None
+) -> FastAPI:
     engine = engine or get_engine()
+    erp = erp or get_erp()
     create_all(engine)  # adds tables introduced by newer versions; existing data untouched
     app = FastAPI(title="AeroComp Connected Care API", version="0.1.0")
 
@@ -255,7 +260,33 @@ def create_app(engine: Engine | None = None, web_dist: Path | None = WEB_DIST) -
 
     @app.get("/api/parts")
     def parts(s: Session = Depends(db)) -> dict:
-        return check_parts(ctx_for(s), None)
+        now = _now(s)
+        rows = parts_report(s, now)
+        weeks = [(now + timedelta(days=7 * w)).date().isoformat() for w in range(len(
+            rows[0]["projected"]) if rows else 0)]  # fmt: skip
+        return {"kpis": inventory_kpis(rows), "weeks": weeks, "parts": rows}
+
+    @app.post("/api/parts/plan")
+    def parts_plan(auto_approve_below_eur: float = 500.0, s: Session = Depends(db)) -> dict:
+        orders = plan_orders(s, _now(s), auto_approve_below_eur, created_by="planner")
+        return {"created": [_po_dict(s, po) for po in orders]}
+
+    @app.get("/api/purchase-orders")
+    def purchase_orders(s: Session = Depends(db)) -> list[dict]:
+        rows = s.scalars(select(PurchaseOrder).order_by(PurchaseOrder.id.desc()).limit(100))
+        return [_po_dict(s, po) for po in rows]
+
+    @app.post("/api/sap/sync")
+    def sap_sync(advance_days: int = 0, s: Session = Depends(db)) -> dict:
+        """Sync with (mock) SAP. ``advance_days`` lets deliveries arrive in the demo."""
+        return sync_erp(s, erp, (_now(s) + timedelta(days=advance_days)).date())
+
+    @app.get("/api/sap/status")
+    def sap_status(s: Session = Depends(db)) -> dict:
+        last = s.scalars(select(ErpSync).order_by(ErpSync.id.desc())).first()
+        return {"system": erp.name,
+                "last_sync": None if last is None else {
+                    "at": last.created_at.isoformat(), **last.summary}}  # fmt: skip
 
     @app.get("/api/inbox")
     def inbox(s: Session = Depends(db)) -> dict:
@@ -353,6 +384,8 @@ def create_app(engine: Engine | None = None, web_dist: Path | None = WEB_DIST) -
             j.status, j.completed_at = JobStatus.DONE, j.scheduled_end or _now(s)
             m = s.get(Machine, j.machine_id)
             m.status = MachineStatus.RUNNING
+            used = consume_job_parts(s, j, erp)
+            return {"job_id": job_id, "status": j.status.value, "parts_used": used}
         elif action == "cancel":
             if j.status in (JobStatus.DONE, JobStatus.CANCELLED):
                 raise HTTPException(409, f"Job is {j.status.value}")
@@ -393,6 +426,17 @@ def _now(s: Session):
 @lru_cache(maxsize=2)
 def _telemetry(path: str) -> pd.DataFrame:
     return pd.read_parquet(path)
+
+
+def _po_dict(s: Session, po: PurchaseOrder) -> dict:
+    p = s.get(Part, po.part_id)
+    return {"purchase_order_id": po.id, "sku": p.sku, "name": p.name, "quantity": po.quantity,
+            "value_eur": round(po.quantity * p.unit_cost_eur, 2), "status": po.status.value,
+            "created_by": po.created_by, "auto_approved": po.auto_approved,
+            "sap_reference": po.sap_reference, "reason": po.reason,
+            "created_at": po.created_at.isoformat(),
+            "expected_delivery": str(po.expected_delivery) if po.expected_delivery else None,
+            "delivered_at": str(po.delivered_at) if po.delivered_at else None}  # fmt: skip
 
 
 def _pending_notifications(s: Session) -> list[Notification]:

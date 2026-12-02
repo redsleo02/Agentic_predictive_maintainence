@@ -24,8 +24,12 @@ function niceTicks(min: number, max: number, count = 4): number[] {
   const raw = (max - min) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+  // Ticks from the first step at or below min to the first step at or above max,
+  // so the axis always covers the data.
   const ticks = [];
-  for (let v = Math.floor(min / step) * step; v <= max + step * 0.001; v += step) ticks.push(+v.toFixed(10));
+  const first = Math.floor(min / step) * step;
+  const last = Math.ceil(max / step - 1e-9) * step;
+  for (let v = first; v <= last + step * 0.001; v += step) ticks.push(+v.toFixed(10));
   return ticks;
 }
 
@@ -188,5 +192,80 @@ export function SegmentedBar({ parts }: { parts: { name: string; value: number; 
         ))}
       </div>
     </div>
+  );
+}
+
+const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
+
+/** Stacked columns (<= 3 series, fixed categorical order) with legend and per-segment tooltips. */
+export function StackedColumns({ labels, series, label, refLines = [] }: {
+  labels: string[];
+  series: { name: string; values: number[] }[];
+  label: string;
+  refLines?: { value: number; name: string }[];
+}) {
+  const [tip, setTip] = useState<Tip>(null);
+  const width = 520;
+  const height = 200;
+  const m = { l: 34, r: 8, t: 18, b: 24 };
+  const pw = width - m.l - m.r;
+  const ph = height - m.t - m.b;
+  const totals = labels.map((_, i) => series.reduce((s, x) => s + Math.max(x.values[i], 0), 0));
+  const neg = Math.min(0, ...series.flatMap((x) => x.values));
+  const maxV = Math.max(...totals, ...refLines.map((r) => r.value), 1);
+  const ticks = niceTicks(neg, maxV);
+  const lo = ticks[0] ?? 0;
+  const hi = ticks[ticks.length - 1] ?? maxV;
+  const y = (v: number) => m.t + ph - ((v - lo) / (hi - lo || 1)) * ph;
+  const band = pw / labels.length;
+  const bw = Math.min(24, band * 0.6);
+  return (
+    <>
+      {series.length > 1 && (
+        <div className="legend" style={{ marginBottom: 6 }}>
+          {series.map((s, k) => <span key={s.name}><i style={{ background: SERIES[k] }} />{s.name}</span>)}
+          {refLines.map((r) => <span key={r.name}><i style={{ background: "var(--text-secondary)", height: 2 }} />{r.name}</span>)}
+        </div>
+      )}
+      <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line className="gridline" x1={m.l} x2={width - m.r} y1={y(t)} y2={y(t)} />
+            <text x={m.l - 6} y={y(t) + 4} textAnchor="end">{fmtTick(t)}</text>
+          </g>
+        ))}
+        {labels.map((lab, i) => {
+          const x = m.l + band * i + (band - bw) / 2;
+          let acc = 0;
+          return (
+            <g key={lab}>
+              {series.map((s, k) => {
+                const v = s.values[i];
+                if (v === 0) return null;
+                const y0 = v >= 0 ? y(acc + v) : y(0);
+                const h = Math.abs(y(0) - y(v)) - (v >= 0 && acc > 0 ? 2 : 0); // 2px surface gap
+                if (v > 0) acc += v;
+                const top = k === series.length - 1 || series.slice(k + 1).every((n) => n.values[i] <= 0);
+                return (
+                  <rect key={s.name} x={x} y={y0} width={bw} height={Math.max(h, 1)} rx={top || v < 0 ? 3 : 0}
+                        style={{ fill: v < 0 ? "var(--critical)" : SERIES[k] }} tabIndex={0}
+                        onPointerMove={(e) => setTip({ x: e.clientX, y: e.clientY, content: <><strong>{v.toFixed(1)}</strong><br />{s.name} · {lab}</> })}
+                        onPointerLeave={() => setTip(null)} />
+                );
+              })}
+              <text x={x + bw / 2} y={height - 6} textAnchor="middle">{lab}</text>
+            </g>
+          );
+        })}
+        {refLines.map((r) => (
+          <g key={r.name}>
+            <line x1={m.l} x2={width - m.r} y1={y(r.value)} y2={y(r.value)} stroke="var(--text-secondary)" strokeWidth={1.5} />
+            <text x={width - m.r} y={y(r.value) - 4} textAnchor="end">{r.name} {r.value.toFixed(1)}</text>
+          </g>
+        ))}
+        <line className="baseline" x1={m.l} x2={width - m.r} y1={y(0)} y2={y(0)} />
+      </svg>
+      <Tooltip tip={tip} />
+    </>
   );
 }

@@ -383,6 +383,10 @@ class PurchaseOrder(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
     expected_delivery: Mapped[date | None] = mapped_column(Date)
     sap_reference: Mapped[str | None] = mapped_column(String(50))
+    # "planner" (automatic parts planning), "agent" or "user"
+    created_by: Mapped[str] = mapped_column(String(20), default="user")
+    auto_approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    delivered_at: Mapped[date | None] = mapped_column(Date)
 
 
 class Notification(Base):
@@ -502,3 +506,14 @@ class PlanRun(Base):
     plan_start: Mapped[datetime] = mapped_column(DateTime)
     jobs: Mapped[int] = mapped_column(Integer)
     kpis: Mapped[dict] = mapped_column(JSON)  # {"optimized": {...}, "naive": {...}}
+
+
+class ErpSync(Base):
+    """Log of synchronisations with the ERP system (SAP)."""
+
+    __tablename__ = "erp_sync"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    system: Mapped[str] = mapped_column(String(30))
+    summary: Mapped[dict] = mapped_column(JSON)

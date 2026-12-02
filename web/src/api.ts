@@ -324,3 +324,61 @@ export const PATTERN_LABELS: Record<string, string> = {
   three_shift: "3 shifts, Mon–Fri around the clock",
   continuous: "24/7",
 };
+
+// ---------------------------------------------------------------- spare parts
+
+export type PartRow = {
+  part_id: number;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  unit_cost_eur: number;
+  supplier: string;
+  lead_time_days: number;
+  stock_value_eur: number;
+  forecast: { committed: number[]; predicted: number[]; baseline: number[] };
+  jobs_waiting: number;
+  stock: number;
+  on_order: number;
+  safety_stock: number;
+  reorder_point: number;
+  order_up_to: number;
+  inventory_position: number;
+  order_qty: number;
+  order_by: string | null;
+  stockout_week: number | null;
+  projected: number[];
+  urgent: boolean;
+};
+
+export type PartsData = {
+  kpis: { stock_value_eur: number; parts_below_reorder_point: number; parts_at_risk_of_stockout: number; jobs_waiting_for_parts: number; on_order_value_eur: number };
+  weeks: string[];
+  parts: PartRow[];
+};
+
+export type PurchaseOrderRow = {
+  purchase_order_id: number;
+  sku: string;
+  name: string;
+  quantity: number;
+  value_eur: number;
+  status: string;
+  created_by: string;
+  auto_approved: boolean;
+  sap_reference: string | null;
+  reason: string | null;
+  created_at: string;
+  expected_delivery: string | null;
+  delivered_at: string | null;
+};
+
+export const partsApi = {
+  parts: () => request<PartsData>("/api/parts"),
+  plan: () => request<{ created: PurchaseOrderRow[] }>("/api/parts/plan", { method: "POST" }),
+  orders: () => request<PurchaseOrderRow[]>("/api/purchase-orders"),
+  sync: (advanceDays = 0) =>
+    request<{ today: string; pushed: unknown[]; received: unknown[]; stock_updates: number }>(`/api/sap/sync?advance_days=${advanceDays}`, { method: "POST" }),
+  status: () => request<{ system: string; last_sync: null | { at: string; today: string; pushed: unknown[]; received: unknown[]; stock_updates: number } }>("/api/sap/status"),
+};

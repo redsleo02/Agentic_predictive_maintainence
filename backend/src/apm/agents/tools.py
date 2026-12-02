@@ -333,6 +333,21 @@ def run_planner(ctx: ToolContext) -> dict:
     }
 
 
+def plan_parts_orders(ctx: ToolContext) -> dict:
+    from apm.parts import plan_orders
+
+    orders = plan_orders(ctx.session, ctx.now, created_by="agent")
+    return {
+        "created": [
+            {"purchase_order_id": po.id, "sku": ctx.session.get(Part, po.part_id).sku,
+             "quantity": po.quantity, "status": po.status.value, "reason": po.reason}
+            for po in orders
+        ],
+        "note": "Orders below 500 EUR are approved automatically and go to SAP with the next "
+                "sync; larger ones wait for approval.",
+    }  # fmt: skip
+
+
 def add_technician_absence(
     ctx: ToolContext, technician_name: str, start_date: str, end_date: str, reason: str
 ) -> dict:
@@ -461,6 +476,11 @@ TOOLS: list[Tool] = [
          "current absences, blackouts and stock. Replaces all unconfirmed jobs and their "
          "notification drafts. Returns the schedule and KPIs vs. naive dispatching.",
          {}, run_planner, writes=True),
+    Tool("plan_parts_orders",
+         "Run spare parts planning: forecast demand (planned jobs, predicted failures, normal "
+         "wear) against stock, open orders and lead times, and create purchase orders for every "
+         "part below its reorder point. Call after the final re-plan.",
+         {}, plan_parts_orders, writes=True),
     Tool("add_technician_absence",
          "Record that a technician is unavailable (sick, vacation, training). Re-plan afterwards.",
          {"technician_name": {"type": "string", "description": "Name or part of it"},

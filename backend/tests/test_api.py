@@ -13,11 +13,14 @@ from apm.db.models import (
     Part,
     PurchaseOrder,
 )
+from apm.erp import MockSapAdapter
 
 
 @pytest.fixture
 def client(pipeline_engine, tmp_path):
-    return TestClient(create_app(pipeline_engine, web_dist=None))
+    return TestClient(
+        create_app(pipeline_engine, web_dist=None, erp=MockSapAdapter(tmp_path / "sap.json"))
+    )
 
 
 def test_summary_and_fleet(client):

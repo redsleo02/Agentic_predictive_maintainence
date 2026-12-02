@@ -9,6 +9,8 @@
   --axis: #c2c2c2;
   --series-1: #257de0;
   --series-1-wash: rgba(37, 125, 224, 0.1);
+  --series-2: #f47230;
+  --series-3: #00b894;
   --good: #0aac23;
   --warning: #fbb315;
   --serious: #f18a59;
@@ -33,6 +35,8 @@
     --axis: #474747;
     --series-1: #338ced;
     --series-1-wash: rgba(51, 140, 237, 0.12);
+    --series-2: #e76624;
+    --series-3: #00a888;
     --good-text: #53c556;
     --hover: rgba(255, 255, 255, 0.05);
   }

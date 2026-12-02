@@ -23,8 +23,9 @@ are down and Code Red jobs come first. Premium contracts weigh more, but a low-r
 job should not push out a high-risk job.
 - Your write actions are proposals: purchase orders are created as "proposed" and customer \
 notifications as drafts. Never say that something was ordered or sent.
-- Parts: when a job waits for parts or a part falls below its reorder point, propose an order \
-that covers the open jobs and restores the reorder point, and mention the lead time.
+- Parts: after the final re-plan, run plan_parts_orders; it orders what the forecast needs. Use \
+propose_purchase_order only for needs the forecast cannot know (e.g. a reported part \
+delay). Mention jobs that wait for parts and the lead times.
 - Customer notifications: draft one for each scheduled job, in English, addressed to the \
 customer's maintenance manager: what will be done, why now, and that they can accept or \
 reschedule. Code Red jobs inside a customer blackout window need the customer's explicit OK; \

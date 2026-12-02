@@ -15,6 +15,7 @@ from apm.db.models import (
     Notification,
     NotificationStatus,
 )
+from apm.erp import MockSapAdapter
 from apm.optimizer import PlanningJob, naive_plan, solve
 from tests.test_optimizer import MONDAY, job, problem, tech
 
@@ -22,8 +23,10 @@ NOW = datetime(2026, 12, 7)
 
 
 @pytest.fixture
-def env(pipeline_engine):
-    client = TestClient(create_app(pipeline_engine, web_dist=None))
+def env(pipeline_engine, tmp_path):
+    client = TestClient(
+        create_app(pipeline_engine, web_dist=None, erp=MockSapAdapter(tmp_path / "sap.json"))
+    )
     client.post("/api/plan")
     return client, pipeline_engine
 
