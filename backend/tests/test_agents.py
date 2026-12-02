@@ -229,7 +229,7 @@ def test_purchase_order_proposal_and_parts_check(session):
     assert parts[0]["on_order"] == 5
 
 
-def test_replan_replaces_notification_drafts(session):
+def test_replan_keeps_drafts_only_for_unchanged_jobs(session):
     steps = [
         reply(tool("run_planner")),
         lambda s: reply(
@@ -240,7 +240,11 @@ def test_replan_replaces_notification_drafts(session):
     ]
     a, _ = agent(session, steps)
     a.weekly_plan()
-    assert session.scalars(select(Notification)).all() == []
+    # A draft survives a re-plan only together with its unchanged job.
+    for n in session.scalars(select(Notification)):
+        assert n.status == NotificationStatus.PENDING
+        job = session.get(MaintenanceJob, n.job_id)
+        assert job is not None and job.status == JobStatus.SCHEDULED
 
 
 def test_refusal_and_turn_limit(session):

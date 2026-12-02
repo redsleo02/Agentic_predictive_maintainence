@@ -241,3 +241,86 @@ export const pct = (v: number | null | undefined) => (v == null ? "–" : `${Mat
 
 export const dateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–";
+
+// ---------------------------------------------------------------- customer portal
+
+export type CustomerOverview = {
+  customer: { customer_id: number; name: string; industry: string; contract_tier: string; sla_response_hours: number };
+  now: string;
+  kpis: {
+    machines: number;
+    availability_30d: number | null;
+    unplanned_downtime_h_30d: number | null;
+    planned_visits: number;
+    requests_awaiting_answer: number;
+    machines_needing_attention: number;
+  };
+  machines: {
+    machine_id: number;
+    model: string;
+    serial: string;
+    site: string;
+    usage_pattern: string;
+    health: number | null;
+    state: string;
+    state_kind: "good" | "warning" | "serious" | "critical";
+    issue: string | null;
+    availability_30d: number | null;
+    next_visit: null | { job_id: number; start: string; end: string; status: string };
+  }[];
+};
+
+export type CustomerCalendar = {
+  start: string;
+  days: number;
+  machines: { machine_id: number; name: string; site: string; pattern: string; operating: [number, number][] }[];
+  blackouts: Blackout[];
+  visits: { job_id: number; machine_id: number; start: string; end: string; status: string; work: string }[];
+};
+
+export type Blackout = { blackout_id: number; start: string; end: string; reason: string; machine_id: number | null; site: string | null };
+
+export type CustomerNotification = {
+  notification_id: number;
+  status: string;
+  job_id: number | null;
+  sent_at: string | null;
+  responded_at: string | null;
+  machine: string;
+  affected_part: string;
+  parts: string[];
+  urgency: string;
+  predicted_duration_h: number;
+  slot: string;
+  technician: string | null;
+  needs_blackout_exception: boolean;
+  message: string;
+};
+
+export const customerApi = {
+  directory: () => request<{ customer_id: number; name: string; industry: string }[]>("/api/customer"),
+  overview: (cid: number) => request<CustomerOverview>(`/api/customer/${cid}`),
+  calendar: (cid: number, days = 14) => request<CustomerCalendar>(`/api/customer/${cid}/calendar?days=${days}`),
+  notifications: (cid: number) => request<CustomerNotification[]>(`/api/customer/${cid}/notifications`),
+  accept: (cid: number, nid: number) => request(`/api/customer/${cid}/notifications/${nid}/accept`, { method: "POST" }),
+  reschedule: (cid: number, nid: number, body: { reason: string; unavailable_from?: string; unavailable_to?: string }) =>
+    request<{ status: string; new_slot: string | null; message: string }>(`/api/customer/${cid}/notifications/${nid}/reschedule`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  addBlackout: (cid: number, body: { start_date: string; end_date: string; reason: string; machine_id: number | null }) =>
+    request(`/api/customer/${cid}/blackouts`, { method: "POST", body: JSON.stringify(body) }),
+  deleteBlackout: (cid: number, bid: number) => request(`/api/customer/${cid}/blackouts/${bid}`, { method: "DELETE" }),
+  setUsage: (cid: number, mid: number, pattern: string) =>
+    request(`/api/customer/${cid}/machines/${mid}/usage`, { method: "PUT", body: JSON.stringify({ pattern }) }),
+};
+
+export const completeJob = (id: number) => request(`/api/jobs/${id}/complete`, { method: "POST" });
+
+export const PATTERN_LABELS: Record<string, string> = {
+  one_shift: "1 shift, Mon–Fri 06–14",
+  two_shift: "2 shifts, Mon–Fri 06–22",
+  two_shift_sat: "2 shifts + Saturday morning",
+  three_shift: "3 shifts, Mon–Fri around the clock",
+  continuous: "24/7",
+};

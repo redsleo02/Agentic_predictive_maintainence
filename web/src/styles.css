@@ -145,3 +145,15 @@ input[type="text"], textarea { font: inherit; width: 100%; padding: 8px; border:
 .briefing { white-space: pre-wrap; line-height: 1.5; }
 details summary { cursor: pointer; color: var(--text-secondary); }
 pre.tool { white-space: pre-wrap; font-size: 11px; background: var(--page); padding: 6px; border-radius: 4px; max-height: 140px; overflow: auto; }
+
+/* customer calendar */
+.cal { display: grid; grid-template-columns: 180px repeat(var(--days), minmax(56px, 1fr)); }
+.cal .head { font-size: 11px; color: var(--text-secondary); padding: 6px 4px; border-bottom: 1px solid var(--axis); text-align: center; }
+.cal .head.weekend { background: var(--hover); }
+.cal .mname { padding: 8px; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.cal .day { border-bottom: 1px solid var(--grid); border-left: 1px solid var(--grid); padding: 10px 3px 6px; }
+.cal .day.blocked { background: repeating-linear-gradient(45deg, var(--grid) 0 2px, transparent 2px 7px); }
+.cal .strip { position: relative; height: 12px; background: var(--page); border-radius: 3px; }
+.cal .op { position: absolute; top: 0; bottom: 0; background: var(--series-1-wash); border-top: 1px solid var(--series-1); }
+.cal .svc { position: absolute; top: -3px; bottom: -3px; background: var(--series-1); border-radius: 2px; }
+select, input[type="date"] { font: inherit; padding: 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--text-primary); }

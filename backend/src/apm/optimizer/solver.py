@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
 from apm.optimizer.model import (
+    DAY,
     KM_COST,
     OVERTIME_FACTOR,
     Plan,
@@ -35,6 +36,7 @@ from apm.optimizer.problem import Problem
 
 CENTS = 100
 CODE_RED_PENALTY_FACTOR = 5
+FIXED_PENALTY_EUR = 10_000_000
 
 
 @dataclass(frozen=True)
@@ -61,16 +63,22 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
     unscheduled: list[str] = []
     allowed: dict[int, list[int]] = {}
     for job in problem.jobs:
-        vehicles = [
-            v for v, s in enumerate(shifts)
-            if s.day >= job.earliest_day
-            and (job.is_code_red or s.day not in job.blocked_days)
-            and (job.skill is None or job.skill in techs[s.tech_id].skills)
-        ]  # fmt: skip
+        if job.fixed:
+            day = job.fixed_start // DAY
+            vehicles = [
+                v for v, s in enumerate(shifts) if s.tech_id == job.fixed_tech_id and s.day == day
+            ]
+        else:
+            vehicles = [
+                v for v, s in enumerate(shifts)
+                if s.day >= job.earliest_day
+                and job.day_allowed(s.day)
+                and (job.skill is None or job.skill in techs[s.tech_id].skills)
+            ]  # fmt: skip
         if not vehicles:
             unscheduled.append(job.key)
             continue
-        variants = ["any"] if job.machine_down else ["idle", "production"]
+        variants = ["any"] if job.machine_down or job.fixed else ["idle", "production"]
         if "idle" in variants and not _allowed_start_intervals(job, horizon):
             variants.remove("idle")
         if not job.production and "production" in variants:
@@ -131,7 +139,9 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
             # some OR-Tools releases); -1 keeps the node optional for the disjunction.
             routing.VehicleVar(index).SetValues([-1, *allowed[node]])
             cumul = time_dim.CumulVar(index)
-            if nodes[node].variant == "idle":
+            if job.fixed:
+                cumul.SetRange(job.fixed_start, job.fixed_start)
+            elif nodes[node].variant == "idle":
                 ok = _allowed_start_intervals(job, horizon)
                 cumul.SetRange(ok[0][0], ok[-1][1])
                 for (_, b1), (a2, _) in zip(ok, ok[1:], strict=False):
@@ -140,6 +150,8 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
             waiting = max(1, int(round(job.waiting_cost_per_min * CENTS)))
             time_dim.SetCumulVarSoftUpperBound(index, 0, waiting)
         penalty = job.priority_eur * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
+        if job.fixed:
+            penalty = FIXED_PENALTY_EUR  # a confirmed appointment is kept whenever feasible
         routing.AddDisjunction(
             [manager.NodeToIndex(i) for i in idxs], int(round(penalty * CENTS)), 1
         )

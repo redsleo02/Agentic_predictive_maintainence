@@ -69,11 +69,13 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Agent & approvals: run the agent (weekly plan / event / question), approve or discard notification drafts and purchase orders, inspect tool calls
 - [ ] Later: authentication / roles, live updates
 
-### Phase 6: Customer portal & notifications (≈ 2 weeks)
-- [ ] Machine health + customer KPIs
-- [ ] Calendar: maintenance + usage plan + blackout windows
-- [ ] Edit operating hours, block windows
-- [ ] Notifications (email/web push) with accept / reschedule → re-plan loop
+### Phase 6: Customer portal & notifications ✅
+- [x] Customer overview: machine status in customer wording, availability and unplanned downtime (30 days), next visits
+- [x] Calendar (2 weeks): operating hours, blocked periods, service visits; edit standard operating hours; block / unblock periods
+- [x] Maintenance requests: accept → job confirmed; suggest another date → binding block for that machine, automatic re-plan, new draft for the dispatcher
+- [x] Job lifecycle proposed → scheduled → confirmed → done (*Mark done* in the internal portal)
+- [x] Planner keeps confirmed jobs as fixed appointments; re-planning keeps unchanged jobs so sent notifications stay valid
+- [ ] Later: real authentication per customer user, e-mail / web push delivery, custom operating hours per weekday
 
 ### Phase 7: Spare parts planning & SAP (≈ 2 weeks)
 - [ ] Demand forecast from predicted jobs + baseline

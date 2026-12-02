@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, dateTime, eur } from "../api";
+import { api, completeJob, dateTime, eur } from "../api";
 import { Loading, Tier, useData } from "../components/common";
 
 export function Jobs() {
@@ -41,7 +41,7 @@ export function Jobs() {
         {upcoming.length === 0 ? <p className="muted">No jobs. Run the planner.</p> : (
           <table>
             <thead>
-              <tr><th className="num">#</th><th>Machine / customer</th><th>Job</th><th className="num">Priority</th><th>Status</th><th>Slot</th><th>Technician</th><th>Parts</th></tr>
+              <tr><th className="num">#</th><th>Machine / customer</th><th>Job</th><th className="num">Priority</th><th>Status</th><th>Slot</th><th>Technician</th><th>Parts</th><th></th></tr>
             </thead>
             <tbody>
               {upcoming.map((j, i) => (
@@ -54,10 +54,14 @@ export function Jobs() {
                     <div className="muted small" style={{ maxWidth: 420 }}>{j.reason}</div>
                   </td>
                   <td className="num">{eur(j.priority_eur)}</td>
-                  <td>{j.status === "proposed" ? <span className="status serious">not scheduled</span> : j.status}</td>
+                  <td>{j.status === "proposed" ? <span className="status serious">not scheduled</span>
+                    : j.status === "confirmed" ? <span className="status good">confirmed by customer</span> : j.status}</td>
                   <td>{dateTime(j.scheduled_start)}<div className="muted small">{j.duration_h} h</div></td>
                   <td>{j.technician ?? "–"}</td>
                   <td className="small">{j.parts.map((p) => `${p.qty}× ${p.sku}${p.available ? "" : " (missing)"}`).join(", ") || "–"}</td>
+                  <td>{j.status !== "proposed" && (
+                    <button onClick={async (e) => { e.stopPropagation(); await completeJob(j.job_id); reload(); }}>Mark done</button>
+                  )}</td>
                 </tr>
               ))}
             </tbody>
@@ -67,9 +71,10 @@ export function Jobs() {
 
       <div className="card">
         <h2>Resolved ({resolved.length})</h2>
-        {resolved.length === 0 ? <p className="muted">No resolved jobs yet. Completing jobs comes with the customer and technician flows (Phase 6).</p> : (
+        {resolved.length === 0 ? <p className="muted">No resolved jobs yet. Use “Mark done” when a technician has finished a job.</p> : (
           <table>
-            <tbody>{resolved.map((j) => <tr key={j.job_id}><td>#{j.machine_id}</td><td>{j.failure_mode}</td><td>{j.status}</td></tr>)}</tbody>
+            <thead><tr><th>Machine</th><th>Customer</th><th>Job</th><th>Slot</th><th>Technician</th><th>Status</th></tr></thead>
+            <tbody>{resolved.map((j) => <tr key={j.job_id}><td>#{j.machine_id}</td><td>{j.customer}</td><td>{j.failure_mode}</td><td>{dateTime(j.scheduled_start)}</td><td>{j.technician ?? "–"}</td><td>{j.status}</td></tr>)}</tbody>
           </table>
         )}
       </div>

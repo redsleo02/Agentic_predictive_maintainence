@@ -10,7 +10,7 @@ What a dispatcher without decision support typically does:
 
 from __future__ import annotations
 
-from apm.optimizer.model import Plan, Visit, road_km, travel_minutes
+from apm.optimizer.model import DAY, Plan, Visit, road_km, travel_minutes
 from apm.optimizer.problem import Problem
 
 
@@ -23,14 +23,26 @@ def naive_plan(problem: Problem) -> Plan:
     visits: list[Visit] = []
     unscheduled: list[str] = []
 
-    for job in sorted(problem.jobs, key=lambda j: (not j.machine_down, -j.p_fail_30d)):
+    # Confirmed appointments stay where they are; free time starts after them.
+    for job in (j for j in problem.jobs if j.fixed):
+        day = job.fixed_start // DAY
+        key = (job.fixed_tech_id, day)
+        if key not in state:
+            unscheduled.append(job.key)
+            continue
+        end = job.fixed_start + job.duration
+        visits.append(Visit(job.key, job.fixed_tech_id, day, job.fixed_start, end))
+        state[key] = (max(state[key][0], end), job.lat, job.lon)
+
+    open_jobs = [j for j in problem.jobs if not j.fixed]
+    for job in sorted(open_jobs, key=lambda j: (not j.machine_down, -j.p_fail_30d)):
         candidates = sorted(
             (t for t in techs.values() if job.skill is None or job.skill in t.skills),
             key=lambda t: road_km(t.lat, t.lon, job.lat, job.lon),
         )
         placed = False
         for day in range(problem.horizon_days):
-            if day < job.earliest_day or (day in job.blocked_days and not job.is_code_red):
+            if day < job.earliest_day or not job.day_allowed(day):
                 continue
             for t in candidates:
                 s = next((s for s in shifts if s.tech_id == t.id and s.day == day), None)

@@ -102,6 +102,21 @@ class PlanningJob:
     machine_down: bool
     reason: str
     shortages: list[str] = field(default_factory=list)
+    # Confirmed appointment: must happen with this technician at this minute.
+    fixed_tech_id: int | None = None
+    fixed_start: int | None = None
+    job_id: int | None = None  # existing MaintenanceJob row (fixed jobs)
+    # Days the customer explicitly declined: closed even for Code Red jobs.
+    hard_blocked_days: frozenset[int] = frozenset()
+
+    def day_allowed(self, day: int) -> bool:
+        if self.is_code_red:
+            return day not in self.hard_blocked_days
+        return day not in self.blocked_days
+
+    @property
+    def fixed(self) -> bool:
+        return self.fixed_start is not None
 
     def idle_windows(self, horizon: int) -> list[tuple[int, int]]:
         """Intervals in [0, horizon) when the machine is not scheduled to produce."""

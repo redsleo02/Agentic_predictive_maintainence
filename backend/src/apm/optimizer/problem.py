@@ -18,8 +18,10 @@ from apm.db.models import (
     BlackoutWindow,
     FailureMode,
     HealthAssessment,
+    JobStatus,
     Machine,
     MachineStatus,
+    MaintenanceJob,
     Part,
 )
 from apm.db.models import Technician as TechnicianRow
@@ -174,8 +176,14 @@ def build_problem(
     blackouts = session.scalars(select(BlackoutWindow)).all()
     if assessments is None:
         assessments = assessments_from_db(session)
+    # Jobs the customer already confirmed are fixed appointments: no new job for those
+    # machines, and the planner routes around them.
+    confirmed = confirmed_jobs(session, plan_start, horizon_days)
+    committed = {j.machine_id for j in confirmed}
     candidates = []
     for ha in assessments:
+        if ha.machine_id in committed:
+            continue
         if not ha.down and (ha.p_fail_30d < p30_threshold or ha.failure_mode is None):
             continue
         candidates.append((session.get(Machine, ha.machine_id), ha, ha.down))
@@ -186,7 +194,7 @@ def build_problem(
         crit = CRITICALITY_FACTOR[m.criticality]
         tier = TIER_WEIGHT[c.contract_tier.value]
         loss_per_min = c.downtime_cost_eur_per_h * crit / 60
-        blocked = set()
+        blocked, hard = set(), set()
         for b in blackouts:
             applies = (
                 b.customer_id == c.id
@@ -194,7 +202,10 @@ def build_problem(
                 and (b.machine_id in (None, m.id))
             )
             if applies:
-                blocked |= _days_overlapping(b.start, b.end, plan_start, horizon_days)
+                days = _days_overlapping(b.start, b.end, plan_start, horizon_days)
+                blocked |= days
+                if b.strict:
+                    hard |= days
         production = production_intervals(m.usage_schedule.weekly_hours, plan_start, horizon_days)
 
         if down:
@@ -236,12 +247,49 @@ def build_problem(
             rul_days=rul, impact_eur=impact, priority_eur=priority,
             waiting_cost_per_min=waiting, production_loss_per_min=loss_per_min,
             is_code_red=code_red, machine_down=down, reason=reason,
+            hard_blocked_days=frozenset(hard),
         ))  # fmt: skip
 
     reserve_parts(session, jobs)
+    jobs += [_fixed_job(session, j, plan_start, horizon_days, modes) for j in confirmed]
     jobs.sort(key=lambda j: -j.priority_eur)
     return Problem(plan_start, horizon_days, jobs, techs,
                    build_shifts(techs, plan_start, horizon_days))  # fmt: skip
+
+
+def confirmed_jobs(session: Session, plan_start: datetime, days: int) -> list[MaintenanceJob]:
+    """Confirmed jobs with a slot inside the planning horizon."""
+    end = plan_start + timedelta(days=days)
+    return session.scalars(
+        select(MaintenanceJob).where(
+            MaintenanceJob.status == JobStatus.CONFIRMED,
+            MaintenanceJob.scheduled_start >= plan_start,
+            MaintenanceJob.scheduled_start < end,
+            MaintenanceJob.technician_id.is_not(None),
+        )
+    ).all()
+
+
+def _fixed_job(session, row: MaintenanceJob, plan_start, days, modes) -> PlanningJob:
+    m = session.get(Machine, row.machine_id)
+    c = m.site.customer
+    fm = next((f for f in modes.values() if f.id == row.failure_mode_id), None)
+    start = int((row.scheduled_start - plan_start).total_seconds() // 60)
+    return PlanningJob(
+        key=f"CONFIRMED-{row.id}", machine_id=m.id, customer=c.name,
+        contract_tier=c.contract_tier.value, lat=m.site.lat, lon=m.site.lon,
+        kind="confirmed", failure_mode=fm.code if fm else None, skill=None,
+        duration=int(round(row.estimated_duration_h * 60)), parts=[], earliest_day=0,
+        deadline_day=None, blocked_days=frozenset(),
+        production=production_intervals(m.usage_schedule.weekly_hours, plan_start, days),
+        p_fail_7d=0.0, p_fail_30d=0.0, rul_days=None, impact_eur=0.0,
+        priority_eur=row.priority_score, waiting_cost_per_min=0.0,
+        production_loss_per_min=c.downtime_cost_eur_per_h
+        * CRITICALITY_FACTOR[m.criticality] / 60,
+        is_code_red=row.is_code_red, machine_down=m.status == MachineStatus.DOWN,
+        reason="Confirmed by the customer.", fixed_tech_id=row.technician_id,
+        fixed_start=start, job_id=row.id,
+    )  # fmt: skip
 
 
 def reserve_parts(session: Session, jobs: list[PlanningJob]) -> None:

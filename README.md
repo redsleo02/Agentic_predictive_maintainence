@@ -21,12 +21,12 @@ backend/            Python package `apm`
   src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
   src/apm/agents/     maintenance coordination agent (Claude) and its tools
   src/apm/api/        FastAPI backend for the portals
-web/                internal portal (React + TypeScript, Vite)
+web/                internal + customer portal (React + TypeScript, Vite)
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: customer portal, spare parts planning with SAP (mock), end-to-end evaluation.
+Coming next: spare parts planning with SAP (mock), end-to-end evaluation.
 
 ## Quick start
 
@@ -158,3 +158,24 @@ For frontend development with hot reload, run `uv run apm serve` and, in `web/`,
 
 Approving a notification marks it as sent (no real e-mail in the demo). The map needs
 internet access for OpenStreetMap tiles.
+
+## Customer portal (Phase 6)
+
+Open http://localhost:8000/customer and pick a company (demo login; there is no real
+authentication yet).
+
+![Customer maintenance requests](docs/img-customer-requests.png)
+
+- **My machines:** status in customer wording (good / needs attention / service planned /
+  stopped), availability and unplanned downtime over the last 30 days, next visits.
+- **Calendar & availability:** two weeks of operating hours, blocked periods and service
+  visits; edit standard operating hours per machine; block or unblock periods.
+- **Maintenance requests:** each proposal shows machine, work, urgency, expected duration,
+  slot and technician. *Accept* confirms the job. *Suggest another date* records a binding
+  block for that machine, re-plans the week and puts the new slot as a draft into the
+  dispatcher's inbox.
+
+The full loop: agent drafts → dispatcher approves (*Agent & approvals*) → customer accepts
+or reschedules → re-plan → technician visit → *Mark done* (*Jobs*). Confirmed jobs are
+fixed appointments for the planner. Notifications are shown in the portal; e-mail or push
+delivery is not implemented.

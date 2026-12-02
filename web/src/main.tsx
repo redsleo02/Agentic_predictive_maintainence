@@ -9,7 +9,18 @@ import { Inbox } from "./pages/Inbox";
 import { Jobs } from "./pages/Jobs";
 import { Machine } from "./pages/Machine";
 import { Schedule } from "./pages/Schedule";
+import { CustomerPicker, CustomerPortal } from "./pages/customer/CustomerPortal";
 import "./styles.css";
+
+function Root() {
+  return (
+    <Routes>
+      <Route path="/customer" element={<CustomerPicker />} />
+      <Route path="/customer/:cid/*" element={<CustomerPortal />} />
+      <Route path="/*" element={<App />} />
+    </Routes>
+  );
+}
 
 function App() {
   const summary = useData(() => api.summary());
@@ -26,6 +37,7 @@ function App() {
           <NavLink to="/schedule">Schedule</NavLink>
           <NavLink to="/inbox">Agent &amp; approvals {pending > 0 && <span className="badge-count">{pending}</span>}</NavLink>
         </nav>
+        <p className="small muted" style={{ padding: "20px 10px" }}><a href="/customer">Customer portal (demo) →</a></p>
       </aside>
       <main>
         <Routes>
@@ -45,7 +57,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <Root />
     </BrowserRouter>
   </StrictMode>,
 );

@@ -30,6 +30,7 @@ from apm.agents.tools import (
     list_jobs,
 )
 from apm.analysis.data import latest_run
+from apm.api.customer import customer_router
 from apm.db import create_all, get_engine, session_scope
 from apm.db.models import (
     AgentRun,
@@ -340,6 +341,27 @@ def create_app(engine: Engine | None = None, web_dist: Path | None = WEB_DIST) -
         except Exception as e:  # missing API key, network, API errors
             raise HTTPException(502, f"Agent could not run: {type(e).__name__}: {e}") from e
         return _run_dict(s.get(AgentRun, result.run_id), actions=True)
+
+    @app.post("/api/jobs/{job_id}/{action}")
+    def job_action(job_id: int, action: str, s: Session = Depends(db)) -> dict:
+        j = s.get(MaintenanceJob, job_id)
+        if j is None:
+            raise HTTPException(404, "Unknown job")
+        if action == "complete":
+            if j.status not in (JobStatus.SCHEDULED, JobStatus.CONFIRMED, JobStatus.IN_PROGRESS):
+                raise HTTPException(409, f"Job is {j.status.value}")
+            j.status, j.completed_at = JobStatus.DONE, j.scheduled_end or _now(s)
+            m = s.get(Machine, j.machine_id)
+            m.status = MachineStatus.RUNNING
+        elif action == "cancel":
+            if j.status in (JobStatus.DONE, JobStatus.CANCELLED):
+                raise HTTPException(409, f"Job is {j.status.value}")
+            j.status = JobStatus.CANCELLED
+        else:
+            raise HTTPException(400, "action must be complete or cancel")
+        return {"job_id": job_id, "status": j.status.value}
+
+    app.include_router(customer_router(db, _now, _telemetry))
 
     # ------------------------------------------------------------------ frontend
 

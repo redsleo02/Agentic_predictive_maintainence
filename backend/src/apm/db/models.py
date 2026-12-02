@@ -208,6 +208,8 @@ class BlackoutWindow(Base):
     start: Mapped[datetime] = mapped_column(DateTime)
     end: Mapped[datetime] = mapped_column(DateTime)
     reason: Mapped[str] = mapped_column(String(200))
+    # The customer explicitly declined these days (reschedule): binding even for Code Red.
+    strict: Mapped[bool] = mapped_column(Boolean, default=False)
 
     customer: Mapped[Customer] = relationship(back_populates="blackout_windows")
     site: Mapped[Site | None] = relationship()
@@ -389,7 +391,8 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"))
-    job_id: Mapped[int] = mapped_column(ForeignKey("maintenance_job.id"))
+    # Null once the job was replaced by a re-plan; the payload keeps what was proposed.
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("maintenance_job.id"))
     channel: Mapped[str] = mapped_column(String(20))  # email | web_push | sms
     status: Mapped[NotificationStatus] = mapped_column(
         _enum(NotificationStatus), default=NotificationStatus.PENDING
