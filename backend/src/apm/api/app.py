@@ -1,0 +1,403 @@
+"""REST API for the internal portal (and later the customer portal).
+
+Run with ``apm serve``. If the frontend has been built (``web/dist``), it is served
+from ``/`` as well, so the whole portal runs as one process.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+from collections.abc import Iterator
+from datetime import timedelta
+from functools import lru_cache
+from pathlib import Path
+
+import pandas as pd
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
+
+from apm.agents.tools import (
+    ToolContext,
+    ToolError,
+    check_parts,
+    get_machine_details,
+    get_technicians,
+    list_jobs,
+)
+from apm.analysis.data import latest_run
+from apm.db import create_all, get_engine, session_scope
+from apm.db.models import (
+    AgentRun,
+    Customer,
+    FailureMode,
+    JobStatus,
+    Machine,
+    MachineStatus,
+    MaintenanceJob,
+    Notification,
+    NotificationStatus,
+    OrderStatus,
+    Part,
+    PlanRun,
+    PurchaseOrder,
+    SimulationRun,
+    Technician,
+)
+from apm.optimizer.problem import latest_assessments
+from apm.optimizer.record import plan_week
+from apm.seed.reference import SIGNALS
+
+AT_RISK = 0.5
+WEB_DIST = Path(__file__).resolve().parents[4] / "web" / "dist"
+
+
+class TextIn(BaseModel):
+    text: str
+
+
+def create_app(engine: Engine | None = None, web_dist: Path | None = WEB_DIST) -> FastAPI:
+    engine = engine or get_engine()
+    create_all(engine)  # adds tables introduced by newer versions; existing data untouched
+    app = FastAPI(title="AeroComp Connected Care API", version="0.1.0")
+
+    def db() -> Iterator[Session]:
+        with session_scope(engine) as s:
+            yield s
+
+    def ctx_for(s: Session) -> ToolContext:
+        return ToolContext(session=s, now=_now(s), planner_time_limit_s=5)
+
+    # ------------------------------------------------------------------ overview
+
+    @app.get("/api/summary")
+    def summary(s: Session = Depends(db)) -> dict:
+        assessments = latest_assessments(s)
+        machines = s.scalars(select(Machine)).all()
+        down = [m for m in machines if m.status == MachineStatus.DOWN]
+        at_risk = [m for m in machines
+                   if m.status != MachineStatus.DOWN and m.id in assessments
+                   and assessments[m.id].p_failure_30d >= AT_RISK]  # fmt: skip
+        healthy = len(machines) - len(down) - len(at_risk)
+        jobs = s.scalars(select(MaintenanceJob)).all()
+        affected = {m.site.customer_id for m in down + at_risk}
+        value_at_risk = sum(
+            c.annual_contract_value_eur for c in s.scalars(select(Customer)) if c.id in affected
+        )
+        last_plan = s.scalars(select(PlanRun).order_by(PlanRun.id.desc())).first()
+        bands = {"good (≥ 80)": 0, "watch (50-80)": 0, "poor (< 50)": 0}
+        for ha in assessments.values():
+            key = ("good (≥ 80)" if ha.health_score >= 80 else
+                   "watch (50-80)" if ha.health_score >= 50 else "poor (< 50)")  # fmt: skip
+            bands[key] += 1
+        return {
+            "now": _now(s).isoformat(),
+            "machines": {"total": len(machines), "down": len(down), "at_risk": len(at_risk),
+                         "healthy": healthy},  # fmt: skip
+            "health_bands": bands,
+            "avg_health": _r(sum(h.health_score for h in assessments.values())
+                             / max(len(assessments), 1)),  # fmt: skip
+            "jobs": {
+                "scheduled": sum(j.status == JobStatus.SCHEDULED for j in jobs),
+                "unscheduled": sum(j.status == JobStatus.PROPOSED for j in jobs),
+                "confirmed": sum(j.status == JobStatus.CONFIRMED for j in jobs),
+                "code_red": sum(j.is_code_red for j in jobs),
+            },
+            "contract_value_at_risk_eur": value_at_risk,
+            "plan": None if last_plan is None else {
+                "created_at": last_plan.created_at.isoformat(),
+                "plan_start": last_plan.plan_start.isoformat(),
+                **last_plan.kpis,
+            },
+            "inbox": {
+                "notification_drafts": len(_pending_notifications(s)),
+                "purchase_orders": len(_proposed_orders(s)),
+            },
+        }  # fmt: skip
+
+    # ------------------------------------------------------------------ fleet
+
+    @app.get("/api/machines")
+    def machines(s: Session = Depends(db)) -> list[dict]:
+        assessments = latest_assessments(s)
+        modes = {fm.id: fm.name for fm in s.scalars(select(FailureMode))}
+        out = []
+        for m in s.scalars(select(Machine).order_by(Machine.id)):
+            ha = assessments.get(m.id)
+            c = m.site.customer
+            out.append({
+                "machine_id": m.id, "serial": m.serial, "model": m.model.name,
+                "customer": c.name, "customer_id": c.id, "contract_tier": c.contract_tier.value,
+                "city": m.site.city, "lat": m.site.lat, "lon": m.site.lon,
+                "criticality": m.criticality, "status": m.status.value,
+                "usage_pattern": m.usage_schedule.pattern,
+                "health": ha.health_score if ha else None,
+                "p_fail_7d": _r(ha.p_failure_7d, 3) if ha else None,
+                "p_fail_30d": _r(ha.p_failure_30d, 3) if ha else None,
+                "likely_failure": modes.get(ha.failure_mode_id) if ha else None,
+                "rul_days": _r(ha.rul_days) if ha else None,
+                "explanation": ha.explanation if ha else None,
+            })  # fmt: skip
+        return out
+
+    @app.get("/api/machines/{machine_id}")
+    def machine(machine_id: int, s: Session = Depends(db)) -> dict:
+        try:
+            return get_machine_details(ctx_for(s), machine_id)
+        except ToolError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/machines/{machine_id}/telemetry")
+    def telemetry(machine_id: int, days: int = 21, s: Session = Depends(db)) -> dict:
+        run = s.scalars(select(SimulationRun).order_by(SimulationRun.id.desc())).first()
+        if run is None:
+            raise HTTPException(404, "No telemetry yet. Run `apm simulate`.")
+        df = _telemetry(run.telemetry_path)
+        end = pd.Timestamp(run.reference_date)
+        sel = df[(df.machine_id == machine_id) & (df.ts >= end - pd.Timedelta(days=days))]
+        if sel.empty:
+            raise HTTPException(404, f"No telemetry for machine {machine_id}")
+        series = {}
+        for sig in SIGNALS:
+            if sig in sel and sel[sig].notna().any() and sig != "running_hours":
+                series[sig] = [None if pd.isna(v) else round(float(v), 3) for v in sel[sig]]
+        return {
+            "machine_id": machine_id,
+            "ts": [t.isoformat() for t in sel.ts],
+            "running": sel.running.astype(int).tolist(),
+            "signals": series,
+            "labels": {k: SIGNALS[k] for k in series},
+        }
+
+    @app.get("/api/customers")
+    def customers(s: Session = Depends(db)) -> list[dict]:
+        assessments = latest_assessments(s)
+        jobs = s.scalars(select(MaintenanceJob)).all()
+        out = []
+        for c in s.scalars(select(Customer).order_by(Customer.name)):
+            ms = [m for site in c.sites for m in site.machines]
+            hs = [assessments[m.id].health_score for m in ms if m.id in assessments]
+            ids = {m.id for m in ms}
+            out.append({
+                "customer_id": c.id, "name": c.name, "industry": c.industry,
+                "contract_tier": c.contract_tier.value,
+                "annual_contract_value_eur": c.annual_contract_value_eur,
+                "sla_response_hours": c.sla_response_hours,
+                "downtime_cost_eur_per_h": c.downtime_cost_eur_per_h,
+                "machines": len(ms),
+                "machines_down": sum(m.status == MachineStatus.DOWN for m in ms),
+                "machines_at_risk": sum(
+                    1 for m in ms if m.id in assessments
+                    and assessments[m.id].p_failure_30d >= AT_RISK
+                    and m.status != MachineStatus.DOWN),
+                "avg_health": _r(sum(hs) / len(hs)) if hs else None,
+                "open_jobs": sum(j.machine_id in ids and j.status in (
+                    JobStatus.PROPOSED, JobStatus.SCHEDULED, JobStatus.CONFIRMED) for j in jobs),
+                "sites": [{"city": st.city, "lat": st.lat, "lon": st.lon} for st in c.sites],
+            })  # fmt: skip
+        return out
+
+    # ------------------------------------------------------------------ jobs & schedule
+
+    @app.get("/api/jobs")
+    def jobs(status: str | None = None, s: Session = Depends(db)) -> list[dict]:
+        if status and status not in {st.value for st in JobStatus}:
+            raise HTTPException(400, f"Unknown status {status!r}")
+        return list_jobs(ctx_for(s), status)["jobs"]
+
+    @app.get("/api/technicians")
+    def technicians(s: Session = Depends(db)) -> list[dict]:
+        return get_technicians(ctx_for(s))["technicians"]
+
+    @app.get("/api/schedule")
+    def schedule(s: Session = Depends(db)) -> dict:
+        now = _now(s)
+        techs = s.scalars(select(Technician).order_by(Technician.id)).all()
+        rows = []
+        for t in techs:
+            visits = []
+            for j in s.scalars(select(MaintenanceJob)
+                               .where(MaintenanceJob.technician_id == t.id)
+                               .order_by(MaintenanceJob.scheduled_start)):  # fmt: skip
+                m = s.get(Machine, j.machine_id)
+                fm = s.get(FailureMode, j.failure_mode_id) if j.failure_mode_id else None
+                visits.append({
+                    "job_id": j.id, "machine_id": m.id, "customer": m.site.customer.name,
+                    "city": m.site.city, "start": j.scheduled_start.isoformat(),
+                    "end": j.scheduled_end.isoformat(), "type": j.job_type.value,
+                    "status": j.status.value,
+                    "failure_mode": fm.name if fm else "Corrective repair",
+                    "code_red": j.is_code_red,
+                    "needs_customer_approval": j.needs_customer_approval,
+                })  # fmt: skip
+            absences = [
+                {"start": a.start.isoformat(), "end": a.end.isoformat(), "reason": a.reason}
+                for a in t.absences
+                if a.end > now and a.start < now + timedelta(days=7)
+            ]
+            rows.append({"technician_id": t.id, "name": t.name, "home_base": t.home_base_city,
+                         "skills": t.skills, "visits": visits, "absences": absences})  # fmt: skip
+        return {"plan_start": now.isoformat(), "days": 6, "technicians": rows}
+
+    @app.post("/api/plan")
+    def replan(s: Session = Depends(db)) -> dict:
+        problem, plan, opt, naive = plan_week(s, _now(s), 6, 5)
+        return {"jobs": len(problem.jobs), "scheduled": len(plan.visits),
+                "total_cost_eur": round(opt.total_cost),
+                "naive_total_cost_eur": round(naive.total_cost)}  # fmt: skip
+
+    # ------------------------------------------------------------------ parts & inbox
+
+    @app.get("/api/parts")
+    def parts(s: Session = Depends(db)) -> dict:
+        return check_parts(ctx_for(s), None)
+
+    @app.get("/api/inbox")
+    def inbox(s: Session = Depends(db)) -> dict:
+        notes = []
+        for n in _pending_notifications(s):
+            c = s.get(Customer, n.customer_id)
+            notes.append({"notification_id": n.id, "customer": c.name, "job_id": n.job_id,
+                          "channel": n.channel, **n.payload})  # fmt: skip
+        orders = []
+        for po in _proposed_orders(s):
+            p = s.get(Part, po.part_id)
+            orders.append({
+                "purchase_order_id": po.id, "sku": p.sku, "name": p.name,
+                "quantity": po.quantity, "value_eur": round(po.quantity * p.unit_cost_eur, 2),
+                "supplier": p.supplier, "reason": po.reason,
+                "expected_delivery": str(po.expected_delivery) if po.expected_delivery else None,
+            })  # fmt: skip
+        approvals = [
+            {"job_id": j.id, "machine_id": j.machine_id,
+             "start": j.scheduled_start.isoformat() if j.scheduled_start else None,
+             "reason": j.priority_reason}
+            for j in s.scalars(select(MaintenanceJob)
+                               .where(MaintenanceJob.needs_customer_approval.is_(True)))
+        ]  # fmt: skip
+        return {"notifications": notes, "purchase_orders": orders, "blackout_exceptions": approvals}
+
+    @app.post("/api/notifications/{nid}/{action}")
+    def decide_notification(nid: int, action: str, s: Session = Depends(db)) -> dict:
+        n = s.get(Notification, nid)
+        if n is None or n.status != NotificationStatus.PENDING:
+            raise HTTPException(404, "No pending notification with this id")
+        if action == "approve":
+            n.status, n.sent_at = NotificationStatus.SENT, _now(s)  # demo: marked as sent
+        elif action == "reject":
+            n.status = NotificationStatus.EXPIRED
+        else:
+            raise HTTPException(400, "action must be approve or reject")
+        return {"notification_id": nid, "status": n.status.value}
+
+    @app.post("/api/purchase-orders/{po_id}/{action}")
+    def decide_order(po_id: int, action: str, s: Session = Depends(db)) -> dict:
+        po = s.get(PurchaseOrder, po_id)
+        if po is None or po.status != OrderStatus.PROPOSED:
+            raise HTTPException(404, "No proposed purchase order with this id")
+        if action == "approve":
+            po.status = OrderStatus.APPROVED
+        elif action == "reject":
+            po.status = OrderStatus.CANCELLED
+        else:
+            raise HTTPException(400, "action must be approve or reject")
+        return {"purchase_order_id": po_id, "status": po.status.value}
+
+    # ------------------------------------------------------------------ agent
+
+    @app.get("/api/agent/runs")
+    def agent_runs(s: Session = Depends(db)) -> list[dict]:
+        runs = s.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(20)).all()
+        return [_run_dict(r, actions=False) for r in runs]
+
+    @app.get("/api/agent/runs/{run_id}")
+    def agent_run(run_id: int, s: Session = Depends(db)) -> dict:
+        r = s.get(AgentRun, run_id)
+        if r is None:
+            raise HTTPException(404, "Unknown run")
+        return _run_dict(r, actions=True)
+
+    @app.post("/api/agent/{kind}")
+    def run_agent(kind: str, body: TextIn | None = None, s: Session = Depends(db)) -> dict:
+        from apm.agents import MaintenanceAgent
+
+        if kind not in ("weekly-plan", "event", "ask"):
+            raise HTTPException(404, "Unknown agent task")
+        if kind != "weekly-plan" and not (body and body.text.strip()):
+            raise HTTPException(400, "text is required")
+        try:
+            agent = MaintenanceAgent(ToolContext(session=s, now=_now(s)))
+            if kind == "weekly-plan":
+                result = agent.weekly_plan()
+            elif kind == "event":
+                result = agent.handle_event(body.text)
+            else:
+                result = agent.ask(body.text)
+        except Exception as e:  # missing API key, network, API errors
+            raise HTTPException(502, f"Agent could not run: {type(e).__name__}: {e}") from e
+        return _run_dict(s.get(AgentRun, result.run_id), actions=True)
+
+    # ------------------------------------------------------------------ frontend
+
+    if web_dist is not None and (web_dist / "index.html").exists():
+        app.mount("/assets", StaticFiles(directory=web_dist / "assets"), name="assets")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def spa(path: str) -> FileResponse:
+            f = web_dist / path
+            return FileResponse(f if path and f.is_file() else web_dist / "index.html")
+
+    return app
+
+
+# --------------------------------------------------------------------------- helpers
+
+
+def _r(v: float | None, digits: int = 1) -> float | None:
+    return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(v, digits)
+
+
+def _now(s: Session):
+    try:
+        return latest_run(s).reference_date
+    except SystemExit as e:
+        raise HTTPException(409, "No simulation run yet. Run `apm simulate`.") from e
+
+
+@lru_cache(maxsize=2)
+def _telemetry(path: str) -> pd.DataFrame:
+    return pd.read_parquet(path)
+
+
+def _pending_notifications(s: Session) -> list[Notification]:
+    return s.scalars(
+        select(Notification).where(Notification.status == NotificationStatus.PENDING)
+    ).all()
+
+
+def _proposed_orders(s: Session) -> list[PurchaseOrder]:
+    q = select(PurchaseOrder).where(PurchaseOrder.status == OrderStatus.PROPOSED)
+    return s.scalars(q).all()
+
+
+def _run_dict(r: AgentRun, actions: bool) -> dict:
+    d = {
+        "run_id": r.id, "kind": r.kind, "model": r.model,
+        "started_at": r.started_at.isoformat(),
+        "finished_at": r.finished_at.isoformat() if r.finished_at else None,
+        "stop_reason": r.stop_reason, "turns": r.turns, "input_tokens": r.input_tokens,
+        "output_tokens": r.output_tokens, "final_text": r.final_text,
+    }  # fmt: skip
+    if actions:
+        d["actions"] = [{"seq": a.seq, "tool": a.tool, "input": a.input,
+                         "output": a.output[:2000], "is_error": a.is_error}
+                        for a in r.actions]  # fmt: skip
+    return d
+
+
+def app_from_env() -> FastAPI:
+    return create_app(get_engine(os.environ.get("APM_DATABASE_URL")))

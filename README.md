@@ -20,12 +20,13 @@ backend/            Python package `apm`
   src/apm/analysis/   rule-based + ML analyzers, back-test, fleet assessment
   src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
   src/apm/agents/     maintenance coordination agent (Claude) and its tools
+  src/apm/api/        FastAPI backend for the portals
+web/                internal portal (React + TypeScript, Vite)
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: `api/`
-inside `backend/src/apm/`, and a `web/` frontend.
+Coming next: customer portal, spare parts planning with SAP (mock), end-to-end evaluation.
 
 ## Quick start
 
@@ -133,3 +134,27 @@ uv run apm agent log                # every tool call of the last run
 - Options: `--effort low|medium|high|xhigh` (default `medium`), `--model` or
   `APM_CLAUDE_MODEL`. Server-side refusal fallback is enabled. Tests use a scripted fake
   client, so CI makes no API calls.
+
+## Internal portal (Phase 5)
+
+![Portal overview](docs/img-portal-dashboard.png)
+
+```bash
+cd web && npm install && npm run build      # once, or after frontend changes
+cd ../backend && uv run apm serve            # http://localhost:8000
+```
+
+For frontend development with hot reload, run `uv run apm serve` and, in `web/`,
+`npm run dev` (http://localhost:5173, proxies `/api` to the backend).
+
+| Page | What it shows |
+|---|---|
+| Overview | KPI tiles, fleet status, expected breakdown cost by customer, this week's plan vs naive dispatching |
+| Fleet & customers | Site map (worst machine per site), customer KPIs (contract value, SLA, machines at risk), machine list |
+| Machine | Assessment and explanation, jobs, 21 days of hourly sensor charts |
+| Jobs | Ranked job list with priority reasons, parts and slots; *Re-plan this week* |
+| Schedule | Technician × day plan with absences |
+| Agent & approvals | Run the agent (weekly plan, event, question), approve or discard notification drafts and purchase orders, see every tool call |
+
+Approving a notification marks it as sent (no real e-mail in the demo). The map needs
+internet access for OpenStreetMap tiles.

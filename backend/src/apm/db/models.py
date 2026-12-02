@@ -487,3 +487,15 @@ class AgentAction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
     run: Mapped[AgentRun] = relationship(back_populates="actions")
+
+
+class PlanRun(Base):
+    """KPIs of a stored weekly plan (optimizer) and of naive dispatching for comparison."""
+
+    __tablename__ = "plan_run"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    plan_start: Mapped[datetime] = mapped_column(DateTime)
+    jobs: Mapped[int] = mapped_column(Integer)
+    kpis: Mapped[dict] = mapped_column(JSON)  # {"optimized": {...}, "naive": {...}}

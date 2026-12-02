@@ -1,17 +1,14 @@
 """Agent tests with a scripted fake Claude client (no API calls)."""
 
 import json
-import shutil
-from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
 
 from apm.agents import READ_ONLY_TOOLS, TOOLS, MaintenanceAgent, ToolContext
-from apm.analysis import assess_fleet, load_run_data
 from apm.analysis.data import latest_run
-from apm.db import create_all, get_engine, session_scope
+from apm.db import session_scope
 from apm.db.models import (
     AgentRun,
     JobStatus,
@@ -21,11 +18,6 @@ from apm.db.models import (
     OrderStatus,
     PurchaseOrder,
 )
-from apm.seed import seed_database
-from apm.simulator import run_fleet
-
-REF = datetime(2026, 12, 7)
-
 
 # --------------------------------------------------------------------------- fake client
 
@@ -68,28 +60,10 @@ class FakeClient:
 # --------------------------------------------------------------------------- fixtures
 
 
-@pytest.fixture(scope="module")
-def base_db(tmp_path_factory):
-    path = tmp_path_factory.mktemp("agents") / "base.db"
-    engine = get_engine(f"sqlite:///{path}")
-    create_all(engine)
-    with session_scope(engine) as s:
-        seed_database(s, REF.date())
-        run_fleet(s, REF, history_days=200, lookahead_days=45, out_dir=path.parent)
-    with session_scope(engine) as s:
-        assess_fleet(s, "ml", load_run_data(s))
-    engine.dispose()
-    return path
-
-
 @pytest.fixture
-def session(base_db, tmp_path):
-    path = tmp_path / "test.db"
-    shutil.copy(base_db, path)
-    engine = get_engine(f"sqlite:///{path}")
-    with session_scope(engine) as s:
+def session(pipeline_engine):
+    with session_scope(pipeline_engine) as s:
         yield s
-    engine.dispose()
 
 
 def agent(session, steps):

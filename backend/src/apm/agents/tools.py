@@ -33,8 +33,8 @@ from apm.db.models import (
     Technician,
     TechnicianAbsence,
 )
-from apm.optimizer import build_problem, naive_plan, score_plan, solve, store_plan
 from apm.optimizer.problem import latest_assessments
+from apm.optimizer.record import plan_week
 
 
 class ToolError(Exception):
@@ -309,12 +309,9 @@ def check_parts(ctx: ToolContext, sku: str | None) -> dict:
 
 def run_planner(ctx: ToolContext) -> dict:
     s = ctx.session
-    problem = build_problem(s, ctx.now, 6)
+    problem, _, opt, naive = plan_week(s, ctx.now, 6, ctx.planner_time_limit_s)
     if not problem.jobs:
         return {"message": "No machine needs maintenance this week.", "scheduled": []}
-    plan = solve(problem, ctx.planner_time_limit_s)
-    store_plan(s, problem, plan)
-    opt, naive = score_plan(problem, plan), score_plan(problem, naive_plan(problem))
     jobs = s.scalars(
         select(MaintenanceJob).order_by(
             MaintenanceJob.scheduled_start.is_(None), MaintenanceJob.scheduled_start

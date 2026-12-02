@@ -78,6 +78,10 @@ def main(argv: list[str] | None = None) -> None:
             "--model", default=None, help="Default: $APM_CLAUDE_MODEL or claude-opus-5-5"
         )
 
+    srv = sub.add_parser("serve", help="Run the API and portal (http://localhost:8000)")
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8000)
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
 
@@ -120,6 +124,12 @@ def main(argv: list[str] | None = None) -> None:
         _cmd_assess(engine, args)
     elif args.command == "plan":
         _cmd_plan(engine, args)
+    elif args.command == "serve":
+        import uvicorn
+
+        from apm.api import create_app
+
+        uvicorn.run(create_app(engine), host=args.host, port=args.port)
     elif args.command == "agent":
         _cmd_agent(engine, args)
     elif args.command == "benchmark":
@@ -199,7 +209,8 @@ def _cmd_assess(engine, args) -> None:
 def _cmd_plan(engine, args) -> None:
     from apm.analysis.data import latest_run
     from apm.db.models import Technician
-    from apm.optimizer import build_problem, naive_plan, score_plan, solve, store_plan
+    from apm.optimizer import build_problem, naive_plan, score_plan
+    from apm.optimizer.record import plan_week
 
     with session_scope(engine) as session:
         start = latest_run(session).reference_date
@@ -207,9 +218,10 @@ def _cmd_plan(engine, args) -> None:
         if not problem.jobs:
             print("No jobs: run `apm assess` first (or lower --threshold).")
             return
-        optimized = solve(problem, args.time_limit)
+        problem, optimized, _, _ = plan_week(
+            session, start, args.days, args.time_limit, args.threshold
+        )
         naive = naive_plan(problem)
-        store_plan(session, problem, optimized)
         names = {t.id: t.name for t in session.scalars(select_all(Technician))}
 
     jobs = {j.key: j for j in problem.jobs}

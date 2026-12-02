@@ -11,7 +11,7 @@ prioritized schedule → dashboard), then add depth to each module.
 | Optimization | Google OR-Tools (routing + CP-SAT) | Free, strong at routing with time windows |
 | Agents | LLM with tool calling (agent calls solver, DB, notifications as tools) | Agents handle decisions, exceptions and explanations; the solver does the math |
 | Data | PostgreSQL + TimescaleDB (SQLite/Parquet for the first prototype) | Time-series + relational data in one place |
-| Frontend | Next.js (React) + charts + map + calendar | One codebase for internal and customer portal (role-based) |
+| Frontend | React + TypeScript (Vite), Leaflet map, hand-built SVG charts | One codebase for internal and customer portal; served by the API |
 | Integration | SAP adapter interface (mock first) | Unblocks development without SAP access |
 | Dev | Monorepo, Docker Compose, GitHub Actions CI | Easy to run locally and in demos |
 
@@ -60,12 +60,14 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Offline tests with a scripted fake client (no API cost in CI)
 - [ ] Later: approval commands / UI for proposals, evaluation of agent decisions on scripted scenarios
 
-### Phase 5: Internal portal (≈ 2–3 weeks)
-- [ ] Fleet & customer view (health, map, customer KPIs)
-- [ ] Ranked job list + resolved jobs
-- [ ] Technician schedule (calendar/Gantt + routes)
-- [ ] Agent inbox / approvals
-- [ ] KPI dashboard
+### Phase 5: Internal portal ✅
+- [x] FastAPI backend (`apm serve`): summary, machines, telemetry, customers, jobs, schedule, parts, inbox, re-plan, agent runs
+- [x] React + TypeScript frontend (Vite; served by FastAPI after `npm run build`, one process) instead of Next.js: simpler to run
+- [x] Overview: KPI tiles, fleet status, breakdown cost by customer, plan vs naive dispatching
+- [x] Fleet & customers: site map, customer KPIs, machine list; machine page with assessment, jobs and 21 days of sensor charts
+- [x] Ranked job list with re-plan button; technician week schedule
+- [x] Agent & approvals: run the agent (weekly plan / event / question), approve or discard notification drafts and purchase orders, inspect tool calls
+- [ ] Later: authentication / roles, live updates
 
 ### Phase 6: Customer portal & notifications (≈ 2 weeks)
 - [ ] Machine health + customer KPIs
