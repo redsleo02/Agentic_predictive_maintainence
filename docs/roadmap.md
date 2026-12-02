@@ -1,0 +1,86 @@
+# Roadmap
+
+Approach: build a **thin end-to-end slice first** (simulated fleet → prediction →
+prioritized schedule → dashboard), then add depth to each module.
+
+## Proposed tech stack (to confirm)
+
+| Layer | Proposal | Why |
+|-------|----------|-----|
+| Backend / ML | Python, FastAPI, pandas, scikit-learn / PyTorch | Standard for time-series ML; TimesNet & OpenTSLM are Python |
+| Optimization | Google OR-Tools (routing + CP-SAT) | Free, strong at routing with time windows |
+| Agents | LLM with tool calling (agent calls solver, DB, notifications as tools) | Agents handle decisions, exceptions and explanations; the solver does the math |
+| Data | PostgreSQL + TimescaleDB (SQLite/Parquet for the first prototype) | Time-series + relational data in one place |
+| Frontend | Next.js (React) + charts + map + calendar | One codebase for internal and customer portal (role-based) |
+| Integration | SAP adapter interface (mock first) | Unblocks development without SAP access |
+| Dev | Monorepo, Docker Compose, GitHub Actions CI | Easy to run locally and in demos |
+
+## Phases
+
+### Phase 0: Foundations (≈ 1 week)
+- [x] Confirm stack, scope and demo goal (demo first, proposed stack)
+- [x] Repo layout: Python package `backend/src/apm/` (modules per phase), `web/` later
+- [x] Data model + DB schema (see spec §6), SQLite for the prototype, Postgres-ready
+- [x] Seed data: 10 customers, 50 machines, 8 technicians, 33 parts, 8 failure modes, calendars
+- [x] CI (ruff + pytest)
+- [ ] Open: LLM provider for the agent layer (needed by Phase 4)
+
+### Phase 1: Synthetic fleet simulator (≈ 1–2 weeks)
+- [ ] Compressor physics-lite model: signals depend on load from usage schedule
+- [ ] Failure-mode library with degradation curves → affected signals → required parts
+- [ ] Generate historical data (training) + live stream mode (demo)
+- [ ] Ground truth labels for evaluation
+
+### Phase 2: Processing & analysis (≈ 2 weeks)
+- [ ] Ingestion, resampling, feature windows
+- [ ] Baselines: threshold rules, anomaly detection (Isolation Forest), fault classifier, RUL / survival model
+- [ ] Output `HealthAssessment` per machine; evaluate against ground truth
+- [ ] Spike: TimesNet vs baselines
+- [ ] Spike: OpenTSLM for natural-language explanations
+
+### Phase 3: Priority & scheduling optimizer (≈ 2 weeks)
+- [ ] Priority score (probability × impact × contract weight), configurable weights
+- [ ] Job generator: assessment → job (type, skills, parts, duration, deadline)
+- [ ] OR-Tools VRP with time windows: skills, travel, idle windows, blackouts, part availability
+- [ ] Code Red path + reserve capacity
+- [ ] Benchmark vs naive "first come, first served" plan (service cost, downtime avoided)
+
+### Phase 4: Agent layer (≈ 2 weeks)
+- [ ] Tools: query fleet/health, run optimizer, check/reserve stock, create order, send notification
+- [ ] Diagnosis agent, Planning agent, Parts agent, Customer agent (or one orchestrator + tools first)
+- [ ] Human-in-the-loop approval queue; full decision log (what, why, data used)
+- [ ] Event triggers: new critical assessment, customer reschedule, technician sick, part delayed
+
+### Phase 5: Internal portal (≈ 2–3 weeks)
+- [ ] Fleet & customer view (health, map, customer KPIs)
+- [ ] Ranked job list + resolved jobs
+- [ ] Technician schedule (calendar/Gantt + routes)
+- [ ] Agent inbox / approvals
+- [ ] KPI dashboard
+
+### Phase 6: Customer portal & notifications (≈ 2 weeks)
+- [ ] Machine health + customer KPIs
+- [ ] Calendar: maintenance + usage plan + blackout windows
+- [ ] Edit operating hours, block windows
+- [ ] Notifications (email/web push) with accept / reschedule → re-plan loop
+
+### Phase 7: Spare parts planning & SAP (≈ 2 weeks)
+- [ ] Demand forecast from predicted jobs + baseline
+- [ ] Reorder point / safety stock / JIT order proposals
+- [ ] Mock SAP adapter → real SAP integration once access is available
+- [ ] Inventory view in internal portal
+
+### Phase 8: Evaluation & demo hardening
+- [ ] End-to-end simulation: run months of virtual time, compare agentic vs baseline strategy on all KPIs
+- [ ] Demo script and scenarios (e.g. Code Red, customer reschedule, part shortage)
+
+## MVP demo slice (what to build first)
+1. Simulator with 3 failure modes (bearing wear, filter clogging, oil degradation)
+2. Rule/ML health score + P(failure)
+3. Priority ranking + OR-Tools schedule for one week
+4. One internal page: ranked jobs + technician schedule + fleet health
+5. One customer page: machine health + calendar with accept/reschedule
+
+## Open decisions
+1. **LLM provider** for the agents (and whether data may leave the EU / customer environment), needed before Phase 4
+2. **Real data:** AeroComp model range, failure catalogue / BOM, contract tiers, technician base data (seed data is placeholder)
