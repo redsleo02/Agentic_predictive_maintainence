@@ -1,0 +1,88 @@
+# Demo script (about 12 minutes)
+
+A walk-through of AeroComp Connected Care for the project presentation: from sensor data to
+a planned, confirmed and completed maintenance job, then the business result.
+
+## Before the presentation (once, ~5 minutes)
+
+```bash
+cd web && npm install && npm run build && cd ../backend
+uv sync
+uv run apm reset-db                 # fictional fleet: 10 customers, 50 compressors, 8 technicians
+uv run apm simulate                 # one year of hourly sensor data with failures
+uv run apm assess                   # ML health assessment of every machine
+uv run apm plan                     # this week's schedule
+uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
+    --chart ../docs/img-strategy-comparison.png   # ~1-2 minutes
+export ANTHROPIC_API_KEY=...        # optional, for the live agent (step 5)
+uv run apm serve                    # http://localhost:8000
+```
+
+Tip: run `uv run apm agent weekly-plan` once beforehand as a backup, so a finished agent
+run with its briefing and tool calls is already in *Agent & approvals* if the network or API
+is slow during the talk.
+
+## 1. The problem (1 min, slide)
+
+Compressors break down without warning; downtime costs customers thousands of euros per
+hour; AeroComp's service team works reactively with emergency call-outs and overtime.
+
+## 2. From sensors to a diagnosis (2 min)
+
+- *Overview*: fleet status, machines at risk, expected cost of this week's plan vs naive
+  dispatching.
+- *Fleet & customers* → click the top machine at risk: the explanation ("pressure drop
+  across air intake filter 8σ above normal, trend +0.7σ/day, estimated failure in ~11
+  days") and the sensor charts where the rising filter pressure drop is visible.
+- Say: the model learns each machine's normal behaviour (load, temperature, season) and
+  flags deviations; back-test: 98 % of failures warned in time, median 27 days ahead
+  (`docs/phase2-evaluation.md`).
+
+## 3. From diagnosis to a plan (2 min)
+
+- *Jobs*: ranked by expected cost (risk × breakdown cost × contract value), each with its
+  reason.
+- *Schedule*: technician routes for the week; jobs placed in machines' idle time where
+  possible, travel and overtime minimised (OR-Tools).
+- Press *Re-plan this week* to show it is live.
+
+## 4. The customer's view (2 min)
+
+- Open *Customer portal (demo)* → pick the customer of a scheduled job.
+- *My machines*: availability, machine status in plain words.
+- *Calendar*: operating hours, blocked periods, planned visits.
+- (Prepare by approving one notification draft in *Agent & approvals*, or let the agent
+  draft them in step 5.) *Maintenance requests* → **Suggest another date** with a reason.
+  The system blocks that day, re-plans and drafts a new slot for the dispatcher. Back in the
+  internal portal the new draft is in the inbox.
+
+## 5. The agent (2 min)
+
+- *Agent & approvals* → **Prepare this week's plan** (or show the prepared run).
+- Show the briefing (situation, decisions, what needs approval) and expand the tool calls:
+  the agent looked at the fleet, re-planned, planned spare parts and drafted customer
+  notifications. Everything it writes is a proposal; nothing is sent or ordered without
+  approval.
+- Type an event: "Felix Richter called in sick for Tuesday" → the agent records the
+  absence, re-plans and explains what changed.
+
+## 6. Spare parts (1 min)
+
+- *Spare parts*: demand forecast by source (planned jobs, predicted failures, normal wear),
+  reorder point and projected stock; **Run parts planning** → small orders are
+  auto-approved; **Sync, 14 days later** → SAP purchase requisitions and deliveries.
+
+## 7. The result (2 min, `docs/phase8-evaluation.md`)
+
+Closed loop over 16 weeks, same fleet and same failures for every strategy:
+
+- Breakdowns 41 → 7, availability 98.99 % → 99.85 %.
+- AeroComp's service cost about the same (+3 %), but customers' lost production down by
+  about 70 %: the value a Connected Care contract can capture.
+- Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
+
+## If something goes wrong
+
+- No API key / no internet: use the prepared agent run (see the tip above); everything else
+  runs offline. The map needs internet for its background tiles only.
+- Start over: `uv run apm reset-db && uv run apm simulate && uv run apm assess && uv run apm plan`.

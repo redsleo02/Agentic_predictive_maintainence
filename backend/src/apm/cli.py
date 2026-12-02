@@ -93,6 +93,14 @@ def main(argv: list[str] | None = None) -> None:
     sync_p.add_argument("--advance-days", type=int, default=0,
                         help="Pretend this many days passed (lets deliveries arrive)")  # fmt: skip
 
+    es = sub.add_parser(
+        "evaluate-strategies", help="Closed-loop comparison: reactive vs preventive vs predictive"
+    )
+    es.add_argument("--weeks", type=int, default=16)
+    es.add_argument("--time-limit", type=int, default=3, help="Solver time limit per week (s)")
+    es.add_argument("--report", default=None, help="Write the markdown report to this path")
+    es.add_argument("--chart", default=None, help="Write the cost chart (PNG) to this path")
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
 
@@ -143,6 +151,8 @@ def main(argv: list[str] | None = None) -> None:
         uvicorn.run(create_app(engine), host=args.host, port=args.port)
     elif args.command == "agent":
         _cmd_agent(engine, args)
+    elif args.command == "evaluate-strategies":
+        _cmd_strategies(engine, args)
     elif args.command in ("parts", "sap"):
         _cmd_parts(engine, args)
     elif args.command == "benchmark":
@@ -320,6 +330,32 @@ def _cmd_agent(engine, args) -> None:
         f"tools: {', '.join(result.tool_calls) or '-'}"
         f"; details: apm agent log {result.run_id}]"
     )
+
+
+def _cmd_strategies(engine, args) -> None:
+    import time
+    from pathlib import Path
+
+    from apm.analysis import load_run_data
+    from apm.evaluation import evaluate_strategies, strategy_chart, strategy_markdown
+
+    t0 = time.time()
+
+    def progress(k: int, n: int, jobs: int) -> None:
+        print(f"  predictive: week {k}/{n} planned ({jobs} jobs, {time.time() - t0:.0f} s)")
+
+    with session_scope(engine) as session:
+        data = load_run_data(session)
+        results = evaluate_strategies(session, data, args.weeks, args.time_limit, progress)
+        session.rollback()  # the evaluation must not leave anything in the database
+    report = strategy_markdown(results)
+    print(report)
+    if args.report:
+        Path(args.report).write_text(report, encoding="utf-8")
+        print(f"Report written to {args.report}")
+    if args.chart:
+        ok = strategy_chart(results, args.chart)
+        print(f"Chart written to {args.chart}" if ok else "matplotlib missing: no chart")
 
 
 def _cmd_parts(engine, args) -> None:

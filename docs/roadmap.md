@@ -86,9 +86,12 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Spare parts page in the internal portal
 - [x] Lightweight schema migration (missing columns are added on start)
 
-### Phase 8: Evaluation & demo hardening
-- [ ] End-to-end simulation: run months of virtual time, compare agentic vs baseline strategy on all KPIs
-- [ ] Demo script and scenarios (e.g. Code Red, customer reschedule, part shortage)
+### Phase 8: Evaluation & demo ✅
+- [x] Closed-loop simulation over 16 weeks: reactive vs fixed service intervals vs predictive (this system), same fleet and failures, re-simulated telemetry after repairs
+- [x] One cost model: lost production, call-outs, labour, travel, overtime, parts → [phase8-evaluation.md](phase8-evaluation.md)
+- [x] KPI mapping (uptime, service cost, customer value / EBIT, recurring revenue) and limitations
+- [x] Demo script for the presentation → [demo-script.md](demo-script.md)
+- [ ] Later: several seeds, retraining during the window, on-site diagnosis of other faults
 
 ## MVP demo slice (what to build first)
 1. Simulator with 3 failure modes (bearing wear, filter clogging, oil degradation)

@@ -22,13 +22,14 @@ backend/            Python package `apm`
   src/apm/agents/     maintenance coordination agent (Claude) and its tools
   src/apm/parts/      spare parts forecast, reorder policy, order proposals
   src/apm/erp/        SAP integration: adapter interface, mock SAP, sync
+  src/apm/evaluation/ closed-loop comparison of maintenance strategies
   src/apm/api/        FastAPI backend for the portals
 web/                internal + customer portal (React + TypeScript, Vite)
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: end-to-end evaluation (Phase 8).
+All eight phases of the [roadmap](docs/roadmap.md) are implemented. For the presentation see [docs/demo-script.md](docs/demo-script.md).
 
 ## Quick start
 
@@ -210,3 +211,30 @@ uv run apm sap sync --advance-days 14 # demo: let deliveries due in 14 days arri
    S/4HANA connection would use.
 
 Existing databases are upgraded automatically: new tables and columns are added on start.
+
+## Evaluation (Phase 8)
+
+```bash
+uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
+    --chart ../docs/img-strategy-comparison.png
+```
+
+A closed-loop simulation over the last 16 weeks of the simulated year compares three
+strategies on the same machines and the same developing failures: reactive (repair after
+breakdown), preventive (fixed service intervals) and predictive (this system: weekly ML
+assessment → optimized plan → visits; repaired machines are re-simulated so the next
+assessment sees the repair). Full results and limitations:
+[docs/phase8-evaluation.md](docs/phase8-evaluation.md).
+
+![Cumulative cost by strategy](docs/img-strategy-comparison.png)
+
+| 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
+|---|---|---|---|
+| Breakdowns | 41 | 37 | **7** |
+| Availability | 98.99 % | 99.09 % | **99.85 %** |
+| AeroComp service cost | 59 k€ | 71 k€ | 61 k€ |
+| Total incl. customers' lost production | 2.70 M€ | 2.38 M€ | **0.81 M€** |
+
+Synthetic data, one seed: the simulator and the features share the same assumptions, so
+real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes
+from visits without a matching fault (false alarms or a different fault than predicted).

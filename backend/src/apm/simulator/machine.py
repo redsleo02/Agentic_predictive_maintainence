@@ -171,7 +171,9 @@ def simulate_machine(
     events: list[FailureEvent],
     rng: np.random.Generator,
     glitches: bool = True,
+    stops: list[tuple[datetime, datetime]] | None = None,
 ) -> pd.DataFrame:
+    """``stops``: extra planned maintenance stops (e.g. visits that found no fault)."""
     n = len(index)
     step_h = (index[1] - index[0]).total_seconds() / 3600 if n > 1 else 1.0
 
@@ -184,6 +186,8 @@ def simulate_machine(
         else:
             fault |= _window(index, e.failure, e.restored)
     unavailable |= fault
+    for a, b in stops or []:
+        unavailable |= _window(index, a, b)
     running = schedule_mask(index, spec.weekly_hours, spec.usage_pattern) & ~unavailable
 
     # --- environment & demand -------------------------------------------------
