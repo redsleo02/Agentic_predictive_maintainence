@@ -33,10 +33,12 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Interventions: an event repaired before failure avoids the breakdown (used to evaluate strategies in Phase 3/8)
 - [ ] Later: live stream mode for the demo
 
-### Phase 2: Processing & analysis (≈ 2 weeks)
-- [ ] Ingestion, resampling, feature windows
-- [ ] Baselines: threshold rules, anomaly detection (Isolation Forest), fault classifier, RUL / survival model
-- [ ] Output `HealthAssessment` per machine; evaluate against ground truth
+### Phase 2: Processing & analysis ✅
+- [x] Daily features: adaptive per-machine baseline (load, ambient, service phase), residual z-scores, 7-day trends, pressure instability, fault state
+- [x] Rule-based analyzer (engineering thresholds) and ML analyzer (gradient boosting): P(failure 7d/30d), failure mode, RUL, health score, explanation
+- [x] Time-split back-test against ground truth → [phase2-evaluation.md](phase2-evaluation.md)
+- [x] `apm assess`: fleet assessment at "now" → `health_assessment` table (input for Phase 3)
+- [ ] Optional: repeat back-test over several seeds
 - [ ] Spike: TimesNet vs baselines
 - [ ] Spike: OpenTSLM for natural-language explanations
 

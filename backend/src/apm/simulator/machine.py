@@ -31,6 +31,7 @@ from apm.simulator.profiles import PROFILES
 
 SIGNAL_COLUMNS = [
     "running",
+    "fault",  # 1 = stopped by a failure (controller fault state), waiting for repair
     "load_ratio",
     "discharge_pressure_bar",
     "discharge_temp_c",
@@ -47,7 +48,9 @@ SIGNAL_COLUMNS = [
 ]
 
 _DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-_PHYSICAL = [c for c in SIGNAL_COLUMNS if c not in ("running", "load_ratio", "running_hours")]
+_PHYSICAL = [
+    c for c in SIGNAL_COLUMNS if c not in ("running", "fault", "load_ratio", "running_hours")
+]
 _PHYSICAL.remove("ambient_temp_c")
 
 
@@ -174,11 +177,13 @@ def simulate_machine(
 
     # --- availability -------------------------------------------------------
     unavailable = np.zeros(n, dtype=bool)
+    fault = np.zeros(n, dtype=bool)
     for e in events:
         if e.prevented:
             unavailable |= _window(index, e.repair_start, e.repair_end or e.repair_start)
         else:
-            unavailable |= _window(index, e.failure, e.restored)
+            fault |= _window(index, e.failure, e.restored)
+    unavailable |= fault
     running = schedule_mask(index, spec.weekly_hours, spec.usage_pattern) & ~unavailable
 
     # --- environment & demand -------------------------------------------------
@@ -236,6 +241,7 @@ def simulate_machine(
 
     out = pd.DataFrame(index=index)
     out["running"] = running.astype(np.int8)
+    out["fault"] = fault.astype(np.int8)
     out["load_ratio"] = np.where(running, load, 0.0)
     out["discharge_pressure_bar"] = (
         setpoint
