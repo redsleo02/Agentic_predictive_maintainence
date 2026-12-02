@@ -19,11 +19,12 @@ backend/            Python package `apm`
   src/apm/pipeline/   telemetry -> daily health features, labels
   src/apm/analysis/   rule-based + ML analyzers, back-test, fleet assessment
   src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
+  src/apm/agents/     maintenance coordination agent (Claude) and its tools
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: `agents/`, `api/`
+Coming next: `api/`
 inside `backend/src/apm/`, and a `web/` frontend.
 
 ## Quick start
@@ -105,3 +106,30 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
    free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
    weeks: −21 % total expected cost, most of it from handling the expensive risks first.
+
+## Agent (Phase 4)
+
+A maintenance coordination agent on Claude (`claude-opus-5-5`, Messages API with tool use).
+It uses the system above through tools (fleet overview, machine details, jobs, technicians,
+parts, re-plan, record absences and customer blackouts, propose purchase orders, draft
+customer notifications) and writes a briefing for the dispatcher.
+
+```bash
+export ANTHROPIC_API_KEY=...        # your Anthropic API key
+uv run apm agent weekly-plan        # plan the week, handle parts, draft notifications, brief
+uv run apm agent event "Felix Richter called in sick for Tuesday"
+uv run apm agent event "Brauerei Talblick rejects Wednesday, they have a big order until Friday"
+uv run apm agent ask "Why is machine 19 at the top of the list?"   # read-only
+uv run apm agent log                # every tool call of the last run
+```
+
+- **Human in the loop:** purchase orders are only *proposed* and customer notifications are
+  only *drafted*; the agent never orders or sends anything. Code Red jobs planned inside a
+  customer blackout are flagged for the customer's approval.
+- **Traceability:** every run and tool call (input and result) is stored in `agent_run` /
+  `agent_action`.
+- **Division of labour:** the optimizer does the scheduling math; the agent decides when to
+  re-plan, handles exceptions, checks parts and explains the result.
+- Options: `--effort low|medium|high|xhigh` (default `medium`), `--model` or
+  `APM_CLAUDE_MODEL`. Server-side refusal fallback is enabled. Tests use a scripted fake
+  client, so CI makes no API calls.

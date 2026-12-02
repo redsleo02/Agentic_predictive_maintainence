@@ -23,7 +23,7 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Data model + DB schema (see spec §6), SQLite for the prototype, Postgres-ready
 - [x] Seed data: 10 customers, 50 machines, 8 technicians, 33 parts, 8 failure modes, calendars
 - [x] CI (ruff + pytest)
-- [ ] Open: LLM provider for the agent layer (needed by Phase 4)
+- [x] LLM provider for the agent layer: Claude
 
 ### Phase 1: Synthetic fleet simulator ✅
 - [x] Physics-lite compressor model: signals depend on load, usage schedule, season, service interval
@@ -52,11 +52,13 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] `apm plan` stores `maintenance_job` + `job_part`; `apm benchmark` replays past weeks → [phase3-benchmark.md](phase3-benchmark.md)
 - [ ] Later: multi-day repairs / overnight stays, bundling with regular service intervals, evening shifts
 
-### Phase 4: Agent layer (≈ 2 weeks)
-- [ ] Tools: query fleet/health, run optimizer, check/reserve stock, create order, send notification
-- [ ] Diagnosis agent, Planning agent, Parts agent, Customer agent (or one orchestrator + tools first)
-- [ ] Human-in-the-loop approval queue; full decision log (what, why, data used)
-- [ ] Event triggers: new critical assessment, customer reschedule, technician sick, part delayed
+### Phase 4: Agent layer (Claude) ✅
+- [x] Tools: fleet overview, machine details, jobs, technicians, parts, run planner, record absence / customer blackout, propose purchase order, draft customer notification
+- [x] One coordinator agent (Claude Opus 5.5) with three entry points: `weekly-plan`, `event`, `ask` (read-only)
+- [x] Human in the loop: purchase orders are created as *proposed*, notifications as *drafts*; Code Red blackout exceptions flagged
+- [x] Full decision log: every agent run and tool call stored (`agent_run`, `agent_action`, `apm agent log`)
+- [x] Offline tests with a scripted fake client (no API cost in CI)
+- [ ] Later: approval commands / UI for proposals, evaluation of agent decisions on scripted scenarios
 
 ### Phase 5: Internal portal (≈ 2–3 weeks)
 - [ ] Fleet & customer view (health, map, customer KPIs)
@@ -89,5 +91,4 @@ prioritized schedule → dashboard), then add depth to each module.
 5. One customer page: machine health + calendar with accept/reschedule
 
 ## Open decisions
-1. **LLM provider** for the agents (and whether data may leave the EU / customer environment), needed before Phase 4
-2. **Real data:** AeroComp model range, failure catalogue / BOM, contract tiers, technician base data (seed data is placeholder)
+1. **Real data:** AeroComp model range, failure catalogue / BOM, contract tiers, technician base data (seed data is placeholder)

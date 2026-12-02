@@ -445,3 +445,45 @@ class SimulatedFailure(Base):
 
     run: Mapped[SimulationRun] = relationship(back_populates="failures")
     failure_mode: Mapped[FailureMode] = relationship()
+
+
+# --------------------------------------------------------------------------- agents
+
+
+class AgentRun(Base):
+    """One run of the maintenance coordination agent (for traceability)."""
+
+    __tablename__ = "agent_run"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30))  # weekly_plan | event | ask
+    task: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(50))
+    started_at: Mapped[datetime] = mapped_column(DateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    stop_reason: Mapped[str | None] = mapped_column(String(30))
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    final_text: Mapped[str | None] = mapped_column(Text)
+
+    actions: Mapped[list[AgentAction]] = relationship(
+        back_populates="run", order_by="AgentAction.seq", cascade="all, delete-orphan"
+    )
+
+
+class AgentAction(Base):
+    """A tool call made by the agent: what it did, with which input, and the result."""
+
+    __tablename__ = "agent_action"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("agent_run.id"))
+    seq: Mapped[int] = mapped_column(Integer)
+    tool: Mapped[str] = mapped_column(String(50))
+    input: Mapped[dict] = mapped_column(JSON)
+    output: Mapped[str] = mapped_column(Text)
+    is_error: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+    run: Mapped[AgentRun] = relationship(back_populates="actions")

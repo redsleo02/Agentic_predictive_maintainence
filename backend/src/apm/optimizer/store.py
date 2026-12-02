@@ -13,6 +13,8 @@ from apm.db.models import (
     JobStatus,
     JobType,
     MaintenanceJob,
+    Notification,
+    NotificationStatus,
     Skill,
 )
 from apm.optimizer.model import Plan
@@ -25,6 +27,13 @@ def store_plan(session: Session, problem: Problem, plan: Plan) -> list[Maintenan
         MaintenanceJob.status.in_([JobStatus.PROPOSED, JobStatus.SCHEDULED])
     )
     session.execute(delete(JobPart).where(JobPart.job_id.in_(open_jobs)))
+    # Unsent notification drafts refer to the old plan and become stale.
+    session.execute(
+        delete(Notification).where(
+            Notification.job_id.in_(open_jobs),
+            Notification.status == NotificationStatus.PENDING,
+        )
+    )
     session.execute(
         delete(MaintenanceJob).where(
             MaintenanceJob.status.in_([JobStatus.PROPOSED, JobStatus.SCHEDULED])

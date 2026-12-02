@@ -63,6 +63,21 @@ def main(argv: list[str] | None = None) -> None:
     bm.add_argument("--time-limit", type=int, default=5, help="Solver time limit per week (s)")
     bm.add_argument("--report", default=None, help="Write a markdown report to this path")
 
+    ag = sub.add_parser("agent", help="Maintenance coordination agent (Claude)")
+    ag_sub = ag.add_subparsers(dest="agent_command", required=True)
+    ag_sub.add_parser("weekly-plan", help="Prepare the week: plan, parts, notifications, briefing")
+    ev_p = ag_sub.add_parser("event", help="Handle an event, e.g. a technician calling in sick")
+    ev_p.add_argument("text")
+    ask_p = ag_sub.add_parser("ask", help="Ask a question (read-only)")
+    ask_p.add_argument("text")
+    log_p = ag_sub.add_parser("log", help="Show the tool calls of an agent run")
+    log_p.add_argument("run_id", type=int, nargs="?", help="Default: latest run")
+    for p in (ag,):
+        p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh"])
+        p.add_argument(
+            "--model", default=None, help="Default: $APM_CLAUDE_MODEL or claude-opus-5-5"
+        )
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
 
@@ -105,6 +120,8 @@ def main(argv: list[str] | None = None) -> None:
         _cmd_assess(engine, args)
     elif args.command == "plan":
         _cmd_plan(engine, args)
+    elif args.command == "agent":
+        _cmd_agent(engine, args)
     elif args.command == "benchmark":
         from pathlib import Path
 
@@ -238,6 +255,46 @@ def _cmd_plan(engine, args) -> None:
     ]
     for label, fn in rows:
         print(f"{label:<40}{fn(a):>14}{fn(b):>14}")
+
+
+def _cmd_agent(engine, args) -> None:
+    from sqlalchemy import select
+
+    from apm.agents import MaintenanceAgent, ToolContext
+    from apm.analysis.data import latest_run
+    from apm.db.models import AgentRun
+
+    with session_scope(engine) as session:
+        if args.agent_command == "log":
+            q = select(AgentRun).order_by(AgentRun.id.desc())
+            run = session.get(AgentRun, args.run_id) if args.run_id else session.scalars(q).first()
+            if run is None:
+                print("No agent runs yet.")
+                return
+            print(
+                f"Run {run.id} ({run.kind}, {run.model}, {run.turns} turns, "
+                f"{run.input_tokens:,} in / {run.output_tokens:,} out tokens, {run.stop_reason})"
+            )
+            for a in run.actions:
+                flag = " ERROR" if a.is_error else ""
+                print(f"  {a.seq:>2}. {a.tool}({a.input}){flag}")
+                print(f"      -> {a.output[:200]}")
+            print(f"\n{run.final_text}")
+            return
+        ctx = ToolContext(session=session, now=latest_run(session).reference_date)
+        agent = MaintenanceAgent(ctx, model=args.model, effort=args.effort)
+        if args.agent_command == "weekly-plan":
+            result = agent.weekly_plan()
+        elif args.agent_command == "event":
+            result = agent.handle_event(args.text)
+        else:
+            result = agent.ask(args.text)
+    print(result.text)
+    print(
+        f"\n[run {result.run_id}: {result.turns} turns, "
+        f"tools: {', '.join(result.tool_calls) or '-'}"
+        f"; details: apm agent log {result.run_id}]"
+    )
 
 
 def _pct(v: float) -> str:
