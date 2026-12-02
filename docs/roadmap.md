@@ -25,11 +25,13 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] CI (ruff + pytest)
 - [ ] Open: LLM provider for the agent layer (needed by Phase 4)
 
-### Phase 1: Synthetic fleet simulator (≈ 1–2 weeks)
-- [ ] Compressor physics-lite model: signals depend on load from usage schedule
-- [ ] Failure-mode library with degradation curves → affected signals → required parts
-- [ ] Generate historical data (training) + live stream mode (demo)
-- [ ] Ground truth labels for evaluation
+### Phase 1: Synthetic fleet simulator ✅
+- [x] Physics-lite compressor model: signals depend on load, usage schedule, season, service interval
+- [x] Failure-mode library: degradation curves → affected signals (`simulator/profiles.py`), applicable modes per model
+- [x] Realistic messiness: event severity varies, day-to-day variation, sensor noise, spikes, dropouts
+- [x] Historical data (Parquet, hourly, 1 year) + ground-truth events (`simulated_failure`), incl. machines degrading at "now"
+- [x] Interventions: an event repaired before failure avoids the breakdown (used to evaluate strategies in Phase 3/8)
+- [ ] Later: live stream mode for the demo
 
 ### Phase 2: Processing & analysis (≈ 2 weeks)
 - [ ] Ingestion, resampling, feature windows
