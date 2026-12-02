@@ -353,8 +353,21 @@ class MaintenanceJob(Base):
     scheduled_end: Mapped[datetime | None] = mapped_column(DateTime)
     technician_id: Mapped[int | None] = mapped_column(ForeignKey("technician.id"))
     priority_reason: Mapped[str | None] = mapped_column(Text)
+    # Set when a Code Red job is planned inside a customer blackout window.
+    needs_customer_approval: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class JobPart(Base):
+    """Spare parts reserved for a maintenance job."""
+
+    __tablename__ = "job_part"
+
+    job_id: Mapped[int] = mapped_column(ForeignKey("maintenance_job.id"), primary_key=True)
+    part_id: Mapped[int] = mapped_column(ForeignKey("part.id"), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    available: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class PurchaseOrder(Base):

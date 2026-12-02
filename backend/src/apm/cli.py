@@ -53,6 +53,16 @@ def main(argv: list[str] | None = None) -> None:
         "--show-truth", action="store_true", help="Compare with simulator ground truth"
     )
 
+    pl = sub.add_parser("plan", help="Prioritise jobs and schedule the week (optimizer vs naive)")
+    pl.add_argument("--days", type=int, default=6, help="Planning horizon in days (Mon-Sat)")
+    pl.add_argument("--time-limit", type=int, default=10, help="Solver time limit (s)")
+    pl.add_argument("--threshold", type=float, default=0.5, help="Min P(fail 30d) for a job")
+
+    bm = sub.add_parser("benchmark", help="Replay past weeks: optimizer vs naive dispatcher")
+    bm.add_argument("--weeks", type=int, default=8)
+    bm.add_argument("--time-limit", type=int, default=5, help="Solver time limit per week (s)")
+    bm.add_argument("--report", default=None, help="Write a markdown report to this path")
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
 
@@ -93,6 +103,22 @@ def main(argv: list[str] | None = None) -> None:
         _cmd_evaluate(engine, args)
     elif args.command == "assess":
         _cmd_assess(engine, args)
+    elif args.command == "plan":
+        _cmd_plan(engine, args)
+    elif args.command == "benchmark":
+        from pathlib import Path
+
+        from apm.analysis import load_run_data
+        from apm.optimizer.benchmark import benchmark_markdown, run_benchmark
+
+        with session_scope(engine) as session:
+            data = load_run_data(session)
+            results = run_benchmark(session, data, args.weeks, args.time_limit)
+        report = benchmark_markdown(results)
+        print(report)
+        if args.report:
+            Path(args.report).write_text(report, encoding="utf-8")
+            print(f"Report written to {args.report}")
 
 
 def _cmd_evaluate(engine, args) -> None:
@@ -151,6 +177,81 @@ def _cmd_assess(engine, args) -> None:
                       f"{days:5.1f} days  -> {mark}")  # fmt: skip
             false = flagged - set(truth.machine_id)
             print(f"  flagged without upcoming failure: {sorted(false) or 'none'}")
+
+
+def _cmd_plan(engine, args) -> None:
+    from apm.analysis.data import latest_run
+    from apm.db.models import Technician
+    from apm.optimizer import build_problem, naive_plan, score_plan, solve, store_plan
+
+    with session_scope(engine) as session:
+        start = latest_run(session).reference_date
+        problem = build_problem(session, start, args.days, args.threshold)
+        if not problem.jobs:
+            print("No jobs: run `apm assess` first (or lower --threshold).")
+            return
+        optimized = solve(problem, args.time_limit)
+        naive = naive_plan(problem)
+        store_plan(session, problem, optimized)
+        names = {t.id: t.name for t in session.scalars(select_all(Technician))}
+
+    jobs = {j.key: j for j in problem.jobs}
+    print(f"Planning week from {start:%a %Y-%m-%d}: {len(problem.jobs)} jobs, "
+          f"{len(problem.technicians)} technicians\n")  # fmt: skip
+    print("Ranked jobs (priority = risk x breakdown cost x contract weight):")
+    for i, j in enumerate(problem.jobs, 1):
+        flags = " CODE RED" if j.is_code_red else ""
+        flags += f" | parts missing: {', '.join(j.shortages)}" if j.shortages else ""
+        print(f"{i:>3}. {j.key:<28} {j.priority_eur:>10,.0f} EUR  {j.customer}{flags}")
+    print("\nOptimized schedule:")
+    for v in optimized.visits:
+        j = jobs[v.job_key]
+        when = f"{optimized.at(v.start):%a %d.%m %H:%M}-{optimized.at(v.end):%H:%M}"
+        mode = (
+            "machine down"
+            if j.machine_down
+            else (
+                "idle window" if j.production_overlap(v.start, v.end) == 0 else "during production"
+            )
+        )
+        approval = " (blackout: needs customer OK)" if v.day in j.blocked_days else ""
+        print(f"  {when}  {names[v.tech_id]:<14} {j.key:<28} {mode}{approval}")
+    for k in optimized.unscheduled:
+        print(f"  not scheduled: {k}")
+
+    a, b = score_plan(problem, optimized), score_plan(problem, naive)
+    print(f"\n{'KPI':<40}{'optimized':>14}{'naive':>14}")
+    rows = [
+        ("Jobs scheduled", lambda s: f"{s.jobs_scheduled}/{s.jobs_total}"),
+        ("Priority served (EUR share)", lambda s: f"{s.priority_served:.0%}"),
+        ("Code Red scheduled", lambda s: f"{s.code_red_scheduled}/{s.code_red_total}"),
+        ("Code Red: hours from Monday 00:00", lambda s: _num(s.code_red_hours_to_start)),
+        ("Done before predicted failure", lambda s: _pct(s.before_predicted_failure)),
+        ("Predictive jobs in idle windows", lambda s: _pct(s.in_idle_window)),
+        ("Production stop for maintenance (h)", lambda s: f"{s.production_stop_h:.1f}"),
+        ("Travel (km)", lambda s: f"{s.travel_km:,.0f}"),
+        ("Service cost: travel+overtime+Sat (EUR)", lambda s: f"{s.service_cost:,.0f}"),
+        ("Production loss (EUR)", lambda s: f"{s.production_loss:,.0f}"),
+        ("Risk cost of waiting (EUR)", lambda s: f"{s.waiting_risk_cost:,.0f}"),
+        ("Risk cost of unscheduled jobs (EUR)", lambda s: f"{s.unscheduled_risk_cost:,.0f}"),
+        ("Total expected cost (EUR)", lambda s: f"{s.total_cost:,.0f}"),
+    ]
+    for label, fn in rows:
+        print(f"{label:<40}{fn(a):>14}{fn(b):>14}")
+
+
+def _pct(v: float) -> str:
+    return "n/a" if v != v else f"{v:.0%}"
+
+
+def _num(v: float) -> str:
+    return "n/a" if v != v else f"{v:.1f}"
+
+
+def select_all(model):
+    from sqlalchemy import select
+
+    return select(model)
 
 
 if __name__ == "__main__":

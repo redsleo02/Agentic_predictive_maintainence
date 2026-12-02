@@ -18,11 +18,12 @@ backend/            Python package `apm`
   src/apm/simulator/  synthetic telemetry with labelled failure events
   src/apm/pipeline/   telemetry -> daily health features, labels
   src/apm/analysis/   rule-based + ML analyzers, back-test, fleet assessment
+  src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
   tests/
 docs/               product spec and roadmap
 ```
 
-Coming next: `optimizer/`, `agents/`, `api/`
+Coming next: `agents/`, `api/`
 inside `backend/src/apm/`, and a `web/` frontend.
 
 ## Quick start
@@ -36,6 +37,8 @@ uv run apm reset-db        # creates apm.db (SQLite) with the demo fleet
 uv run apm simulate        # 1 year of hourly telemetry -> data/*.parquet + ground truth in DB
 uv run apm evaluate        # back-test rule-based vs ML analyzer
 uv run apm assess --show-truth   # assess all machines "now", store health assessments
+uv run apm plan            # prioritise jobs, schedule the week, compare with naive dispatch
+uv run apm benchmark       # replay 8 past weeks: optimizer vs naive (~1-2 min)
 uv run pytest
 ```
 
@@ -85,3 +88,20 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    [docs/phase2-evaluation.md](docs/phase2-evaluation.md). Headline (one seed): the ML
    analyzer warns before 98 % of failures, median 27 days ahead, names the failure mode
    correctly 80 % of the time, at ~1.6 false-alarm days per machine-month.
+
+## Scheduling (Phase 3)
+
+1. **Jobs** come from the health assessments: every machine that is down (corrective job)
+   or at risk (predictive job with skill, parts and duration from the failure mode).
+2. **Priority in EUR** = risk × cost of a breakdown (downtime cost × criticality ×
+   (SLA response + repair time) + call-out) × contract weight (basic 1.0, standard 1.2,
+   premium 1.5).
+3. **Weekly plan** with OR-Tools: every technician-day is a route from home and back.
+   Hard constraints: skills, absences, customer blackouts (Code Red may enter them, with
+   customer approval), parts availability, working hours. The objective trades travel,
+   overtime and Saturday premiums against production loss (if a machine has to stop
+   during production) and the risk of waiting. Jobs fit into machine idle windows
+   whenever that pays off.
+4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
+   free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
+   weeks: −21 % total expected cost, most of it from handling the expensive risks first.

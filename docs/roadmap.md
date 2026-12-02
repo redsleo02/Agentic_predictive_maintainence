@@ -42,12 +42,15 @@ prioritized schedule → dashboard), then add depth to each module.
 - [ ] Spike: TimesNet vs baselines
 - [ ] Spike: OpenTSLM for natural-language explanations
 
-### Phase 3: Priority & scheduling optimizer (≈ 2 weeks)
-- [ ] Priority score (probability × impact × contract weight), configurable weights
-- [ ] Job generator: assessment → job (type, skills, parts, duration, deadline)
-- [ ] OR-Tools VRP with time windows: skills, travel, idle windows, blackouts, part availability
-- [ ] Code Red path + reserve capacity
-- [ ] Benchmark vs naive "first come, first served" plan (service cost, downtime avoided)
+### Phase 3: Priority & scheduling optimizer ✅
+- [x] Priority in EUR: risk × breakdown cost (downtime cost × criticality × SLA + repair time) × contract weight
+- [x] Job generator: assessment → job (skill, parts, duration, predicted failure date); corrective jobs for machines that are down
+- [x] Parts reserved by priority; missing parts delay the earliest date by the lead time
+- [x] OR-Tools routing over technician shifts (Mon–Sat): skills, travel, absences, blackouts, overtime, Saturday premium
+- [x] Idle windows vs production stop as an economic trade-off (two job variants)
+- [x] Code Red: may enter customer blackouts, flagged for customer approval
+- [x] `apm plan` stores `maintenance_job` + `job_part`; `apm benchmark` replays past weeks → [phase3-benchmark.md](phase3-benchmark.md)
+- [ ] Later: multi-day repairs / overnight stays, bundling with regular service intervals, evening shifts
 
 ### Phase 4: Agent layer (≈ 2 weeks)
 - [ ] Tools: query fleet/health, run optimizer, check/reserve stock, create order, send notification

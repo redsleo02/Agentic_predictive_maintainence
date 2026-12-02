@@ -5,6 +5,7 @@ description = "AeroComp Connected Care: agentic predictive maintenance for air c
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.4.6",
+    "ortools>=9.15.6755",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "scikit-learn>=1.9.1",
