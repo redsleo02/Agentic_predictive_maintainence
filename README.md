@@ -42,7 +42,7 @@ All eight phases of the [roadmap](docs/roadmap.md) are implemented. For the pres
 
 ## Quick start
 
-Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and, for the portal, Node.js 22 (or 20.19+).
 
 ```bash
 cd backend

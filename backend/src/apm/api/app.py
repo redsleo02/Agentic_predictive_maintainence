@@ -419,7 +419,7 @@ MISSING_FRONTEND_HTML = """<!doctype html><html><body style="font-family:sans-se
 margin:60px auto;line-height:1.5"><h1>The portal is not built yet</h1>
 <p>The API is running (see <a href="/docs">/docs</a> or <a href="/api/summary">/api/summary</a>),
 but the web frontend was not found at <code>{path}</code>.</p>
-<p>Build it once, then restart <code>apm serve</code>:</p>
+<p>Build it once (needs Node.js 22, or 20.19 or newer), then restart <code>apm serve</code>:</p>
 <pre>cd web
 npm install
 npm run build</pre>
