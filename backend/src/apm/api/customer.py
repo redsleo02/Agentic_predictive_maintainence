@@ -15,12 +15,15 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from apm import connected_care as cc
 from apm.agents.tools import ToolContext, ToolError, draft_customer_notification
+from apm.catalog import applicable_failure_modes
 from apm.db.models import (
     BlackoutWindow,
     Customer,
     FailureMode,
     JobStatus,
+    JobType,
     Machine,
     MachineStatus,
     MaintenanceJob,
@@ -30,6 +33,7 @@ from apm.db.models import (
 )
 from apm.optimizer.problem import latest_assessments, production_intervals
 from apm.optimizer.record import plan_week
+from apm.seed import weekly_operating_hours
 from apm.seed.fleet import USAGE_PATTERNS
 from apm.simulator.machine import schedule_mask
 
@@ -119,7 +123,6 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
             rows.append({
                 "machine_id": m.id, "model": m.model.name, "serial": m.serial,
                 "site": m.site.city, "usage_pattern": m.usage_schedule.pattern,
-                "service_contract": m.service_contract.value, "annual_fee_chf": m.annual_fee_chf,
                 "health": ha.health_score if ha else None, "state": state, "state_kind": kind,
                 "issue": issue,
                 "availability_30d": avail["per_machine"].get(m.id),
@@ -148,6 +151,7 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
                 "machines_needing_attention": sum(x["state_kind"] != "good" for x in rows),
             },
             "machines": rows,
+            "value": _customer_value(s, c, ms),
         }
 
     # ------------------------------------------------------------------ calendar
@@ -326,6 +330,92 @@ def _blackouts(c: Customer, start: datetime, end: datetime) -> list[dict]:
         for b in sorted(c.blackout_windows, key=lambda b: b.start)
         if b.end > start and b.start < end
     ]  # fmt: skip
+
+
+def _customer_value(
+    s: Session, c: Customer, machines: list[Machine], with_jobs: bool = True
+) -> dict:
+    """What Connected Care saves this customer: faults caught early so far and a yearly estimate."""
+    from apm.optimizer.model import CRITICALITY_FACTOR
+
+    repair_h: dict[int, float] = {}
+    per_machine, totals = [], dict.fromkeys(
+        ("operating_h", "downtime_h_without", "downtime_h_with",
+         "lost_production_without", "lost_production_with"), 0.0)  # fmt: skip
+    for m in machines:
+        if m.model_id not in repair_h:
+            modes = applicable_failure_modes(s, m.model)
+            repair_h[m.model_id] = sum(fm.repair_duration_h for fm in modes) / max(len(modes), 1)
+        v = cc.machine_value(
+            weekly_hours=weekly_operating_hours(m.usage_schedule.weekly_hours),
+            sla_response_h=c.sla_response_hours,
+            mean_repair_h=repair_h[m.model_id],
+            downtime_cost_per_h=c.downtime_cost_chf_per_h,
+            criticality=m.criticality,
+        )
+        for k in totals:
+            totals[k] += v[k]
+        per_machine.append({
+            "machine_id": m.id, "model": m.model.name,
+            "saving_chf": round(v["lost_production_without"] - v["lost_production_with"]),
+            "downtime_h_avoided": round(v["downtime_h_without"] - v["downtime_h_with"], 1),
+        })  # fmt: skip
+    fee = cc.CONNECTED_CARE_FEE * len(machines)
+    saving = totals["lost_production_without"] - totals["lost_production_with"]
+    op = totals["operating_h"] or 1.0
+
+    # Faults found early by the analysis (predictive and Code Red jobs, not cancelled)
+    by_id = {m.id: m for m in machines}
+    jobs = [] if not with_jobs else s.scalars(select(MaintenanceJob).where(
+        MaintenanceJob.machine_id.in_(list(by_id)),
+        MaintenanceJob.job_type.in_([JobType.PREDICTIVE, JobType.EMERGENCY]),
+        MaintenanceJob.failure_mode_id.is_not(None),
+        MaintenanceJob.status != JobStatus.CANCELLED,
+    ).order_by(MaintenanceJob.created_at)).all()  # fmt: skip
+    caught = []
+    for j in jobs:
+        m, fm = by_id[j.machine_id], s.get(FailureMode, j.failure_mode_id)
+        weekly_h = weekly_operating_hours(m.usage_schedule.weekly_hours)
+        h = cc.downtime_per_breakdown_h(c.sla_response_hours, fm.repair_duration_h, weekly_h)
+        caught.append({
+            "job_id": j.id, "machine_id": m.id, "model": m.model.name, "fault": fm.name,
+            "found_on": j.created_at.isoformat(), "status": j.status.value,
+            "downtime_h_avoided": round(h, 1),
+            "lost_production_avoided_chf": round(
+                h * c.downtime_cost_chf_per_h * CRITICALITY_FACTOR[m.criticality], -1),
+        })  # fmt: skip
+    return {
+        "fee_per_machine_chf": cc.CONNECTED_CARE_FEE,
+        "fee_chf": fee,
+        "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
+        "breakdowns_without": round(cc.BREAKDOWNS_PER_YEAR_WITHOUT * len(machines), 1),
+        "breakdowns_with": round(cc.BREAKDOWNS_PER_YEAR_WITH * len(machines), 1),
+        "downtime_h_without": round(totals["downtime_h_without"]),
+        "downtime_h_with": round(totals["downtime_h_with"]),
+        "availability_without": round(1 - totals["downtime_h_without"] / op, 4),
+        "availability_with": round(1 - totals["downtime_h_with"] / op, 4),
+        "lost_production_without_chf": round(totals["lost_production_without"], -2),
+        "lost_production_with_chf": round(totals["lost_production_with"], -2),
+        "saving_chf": round(saving, -2),
+        "net_saving_chf": round(saving - fee, -2),
+        "return_on_fee": round(saving / fee, 1) if fee else None,
+        "per_machine": per_machine,
+        "caught_early": caught,
+    }
+
+
+def fleet_value(s: Session) -> dict:
+    """Connected Care value summed over all customers (for the internal dashboard)."""
+    keys = ("fee_chf", "saving_chf", "downtime_h_without", "downtime_h_with",
+            "lost_production_without_chf", "lost_production_with_chf")  # fmt: skip
+    out = dict.fromkeys(keys, 0.0)
+    for c in s.scalars(select(Customer)):
+        ms = [m for st in c.sites for m in st.machines]
+        v = _customer_value(s, c, ms, with_jobs=False)
+        for k in keys:
+            out[k] += v[k]
+    out["return_on_fee"] = round(out["saving_chf"] / out["fee_chf"], 1) if out["fee_chf"] else None
+    return out
 
 
 def _availability(s: Session, machines: list[Machine], now: datetime, telemetry_of) -> dict:

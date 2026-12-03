@@ -63,6 +63,29 @@ def test_directory_and_overview(env):
     assert client.get("/api/customer/999").status_code == 404
 
 
+def test_savings_estimate(env):
+    from apm.connected_care import CONNECTED_CARE_FEE
+
+    client, engine = env
+    total_saving = 0.0
+    for c in client.get("/api/customer").json():
+        o = client.get(f"/api/customer/{c['customer_id']}").json()
+        v = o["value"]
+        n = len(o["machines"])
+        assert v["fee_chf"] == n * CONNECTED_CARE_FEE
+        assert v["downtime_h_with"] < v["downtime_h_without"]
+        assert v["availability_without"] < v["availability_with"] <= 1
+        assert v["lost_production_with_chf"] < v["lost_production_without_chf"]
+        assert v["saving_chf"] > v["fee_chf"]  # Connected Care pays off for every customer
+        assert len(v["per_machine"]) == n
+        for caught in v["caught_early"]:
+            assert caught["downtime_h_avoided"] > 0
+        total_saving += v["saving_chf"]
+    fleet = client.get("/api/summary").json()["customer_value"]
+    assert abs(fleet["saving_chf"] - total_saving) < 1_000
+    assert fleet["return_on_fee"] > 1
+
+
 def test_accept_confirms_and_replan_keeps_the_appointment(env):
     client, engine = env
     job_id, machine_id, cid = scheduled_jobs(engine)[0]

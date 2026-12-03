@@ -188,7 +188,6 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
         "serial": m.serial,
         "model": m.model.name,
         "status": m.status.value,
-        "service_contract": m.service_contract.value,
         "annual_fee_chf": m.annual_fee_chf,
         "criticality": m.criticality,
         "running_hours": m.running_hours,

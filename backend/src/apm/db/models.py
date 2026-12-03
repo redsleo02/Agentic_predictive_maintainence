@@ -50,11 +50,6 @@ class CompressorType(enum.StrEnum):
     OIL_FREE_SCREW = "oil_free_screw"
 
 
-class ServiceContract(enum.StrEnum):
-    CONNECTED_CARE = "connected_care"  # customer-owned, monitored, predictive service
-    AIR_AS_A_SERVICE = "air_as_a_service"  # AeroComp-owned, customer pays per year
-
-
 class MachineStatus(enum.StrEnum):
     RUNNING = "running"
     IDLE = "idle"
@@ -173,16 +168,11 @@ class Machine(Base):
     status: Mapped[MachineStatus] = mapped_column(
         _enum(MachineStatus), default=MachineStatus.RUNNING
     )
-    service_contract: Mapped[ServiceContract] = mapped_column(
-        _enum(ServiceContract), default=ServiceContract.CONNECTED_CARE
-    )
 
     @property
     def annual_fee_chf(self) -> float:
-        from apm.business_case import AIR_AS_A_SERVICE_FEE, CONNECTED_CARE_FEE
+        from apm.connected_care import CONNECTED_CARE_FEE
 
-        if self.service_contract == ServiceContract.AIR_AS_A_SERVICE:
-            return AIR_AS_A_SERVICE_FEE
         return CONNECTED_CARE_FEE
 
     site: Mapped[Site] = relationship(back_populates="machines")

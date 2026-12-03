@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from apm import business_case as bc
+from apm import connected_care as cc
 from apm.agents.tools import (
     ToolContext,
     ToolError,
@@ -31,6 +31,7 @@ from apm.agents.tools import (
 )
 from apm.analysis.data import latest_run
 from apm.api.customer import customer_router
+from apm.api.customer import fleet_value as _fleet_value
 from apm.db import create_all, get_engine, session_scope
 from apm.db.models import (
     AgentRun,
@@ -47,7 +48,6 @@ from apm.db.models import (
     Part,
     PlanRun,
     PurchaseOrder,
-    ServiceContract,
     SimulationRun,
     Technician,
 )
@@ -117,15 +117,11 @@ def create_app(
             },
             "contract_value_at_risk_chf": value_at_risk,
             "contracts": {
-                "connected_care": sum(
-                    m.service_contract == ServiceContract.CONNECTED_CARE for m in machines),
-                "air_as_a_service": sum(
-                    m.service_contract == ServiceContract.AIR_AS_A_SERVICE for m in machines),
+                "machines": len(machines),
                 "annual_value_chf": sum(m.annual_fee_chf for m in machines),
-                "fee_connected_care_chf": bc.CONNECTED_CARE_FEE,
-                "fee_air_as_a_service_chf": bc.AIR_AS_A_SERVICE_FEE,
+                "fee_chf": cc.CONNECTED_CARE_FEE,
             },
-            "business_case": {"year": bc.YEAR, "source": bc.SOURCE, **bc.YEAR_3},
+            "customer_value": _fleet_value(s),
             "plan": None if last_plan is None else {
                 "created_at": last_plan.created_at.isoformat(),
                 "plan_start": last_plan.plan_start.isoformat(),
@@ -152,7 +148,7 @@ def create_app(
                 "customer": c.name, "customer_id": c.id, "contract_tier": c.contract_tier.value,
                 "city": m.site.city, "lat": m.site.lat, "lon": m.site.lon,
                 "criticality": m.criticality, "status": m.status.value,
-                "service_contract": m.service_contract.value, "annual_fee_chf": m.annual_fee_chf,
+                "annual_fee_chf": m.annual_fee_chf,
                 "usage_pattern": m.usage_schedule.pattern,
                 "health": ha.health_score if ha else None,
                 "p_fail_7d": _r(ha.p_failure_7d, 3) if ha else None,
@@ -208,8 +204,6 @@ def create_app(
                 "sla_response_hours": c.sla_response_hours,
                 "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
                 "machines": len(ms),
-                "machines_aaas": sum(m.service_contract == ServiceContract.AIR_AS_A_SERVICE
-                                     for m in ms),
                 "machines_down": sum(m.status == MachineStatus.DOWN for m in ms),
                 "machines_at_risk": sum(
                     1 for m in ms if m.id in assessments

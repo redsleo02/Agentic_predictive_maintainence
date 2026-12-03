@@ -67,7 +67,7 @@ def test_strategies_face_the_same_failures(sim, tmp_path):
     assert len(totals) == 1  # same failure events in the window for every strategy
     for r in results:
         assert 0 <= r.availability <= 1
-        assert r.visits_wrong_diagnosis <= r.visits_without_finding <= r.visits
+        assert r.visits_wrong_diagnosis + r.visits_without_finding <= r.visits
     md = strategy_markdown(results)
     assert "Predictive (this system)" in md and "Availability" in md
     assert strategy_chart(results, tmp_path / "chart.png")

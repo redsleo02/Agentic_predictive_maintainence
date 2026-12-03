@@ -23,24 +23,15 @@ export type Summary = {
   avg_health: number;
   jobs: { scheduled: number; unscheduled: number; confirmed: number; code_red: number };
   contract_value_at_risk_chf: number;
-  contracts: {
-    connected_care: number;
-    air_as_a_service: number;
-    annual_value_chf: number;
-    fee_connected_care_chf: number;
-    fee_air_as_a_service_chf: number;
-  };
-  business_case: {
-    year: number;
-    source: string;
-    installed_base: number;
-    connected_care_machines: number;
-    air_as_a_service_fleet: number;
-    connected_machines: number;
-    revenue_chf: number;
-    ebit_chf: number;
-    ebit_margin: number;
-    recurring_revenue_share: number;
+  contracts: { machines: number; annual_value_chf: number; fee_chf: number };
+  customer_value: {
+    fee_chf: number;
+    saving_chf: number;
+    downtime_h_without: number;
+    downtime_h_with: number;
+    lost_production_without_chf: number;
+    lost_production_with_chf: number;
+    return_on_fee: number | null;
   };
   plan: null | { created_at: string; plan_start: string; optimized: Kpis; naive: Kpis };
   inbox: { notification_drafts: number; purchase_orders: number };
@@ -59,7 +50,6 @@ export type MachineRow = {
   criticality: number;
   status: string;
   usage_pattern: string;
-  service_contract: string;
   annual_fee_chf: number;
   health: number | null;
   p_fail_7d: number | null;
@@ -95,7 +85,6 @@ export type MachineDetail = {
   serial: string;
   model: string;
   status: string;
-  service_contract: string;
   annual_fee_chf: number;
   criticality: number;
   running_hours: number;
@@ -140,7 +129,6 @@ export type Customer = {
   sla_response_hours: number;
   downtime_cost_chf_per_h: number;
   machines: number;
-  machines_aaas: number;
   machines_down: number;
   machines_at_risk: number;
   avg_health: number | null;
@@ -285,7 +273,6 @@ export type CustomerOverview = {
     serial: string;
     site: string;
     usage_pattern: string;
-    service_contract: string;
     annual_fee_chf: number;
     health: number | null;
     state: string;
@@ -293,6 +280,35 @@ export type CustomerOverview = {
     issue: string | null;
     availability_30d: number | null;
     next_visit: null | { job_id: number; start: string; end: string; status: string };
+  }[];
+  value: CustomerValue;
+};
+
+export type CustomerValue = {
+  fee_per_machine_chf: number;
+  fee_chf: number;
+  downtime_cost_chf_per_h: number;
+  breakdowns_without: number;
+  breakdowns_with: number;
+  downtime_h_without: number;
+  downtime_h_with: number;
+  availability_without: number;
+  availability_with: number;
+  lost_production_without_chf: number;
+  lost_production_with_chf: number;
+  saving_chf: number;
+  net_saving_chf: number;
+  return_on_fee: number | null;
+  per_machine: { machine_id: number; model: string; saving_chf: number; downtime_h_avoided: number }[];
+  caught_early: {
+    job_id: number;
+    machine_id: number;
+    model: string;
+    fault: string;
+    found_on: string;
+    status: string;
+    downtime_h_avoided: number;
+    lost_production_avoided_chf: number;
   }[];
 };
 

@@ -60,11 +60,6 @@ export function StatTile({ label, value, delta, good, hero }: { label: string; v
   );
 }
 
-export function Contract({ contract }: { contract: string }) {
-  const aaas = contract === "air_as_a_service";
-  return <span className={`tag${aaas ? " aaas" : ""}`}>{aaas ? "Air-as-a-Service" : "Connected Care"}</span>;
-}
-
 export function Tier({ tier }: { tier: string }) {
   return <span className="tag">{tier}</span>;
 }

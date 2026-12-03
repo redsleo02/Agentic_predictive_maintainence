@@ -8,6 +8,7 @@ export function Dashboard() {
   const { data, error } = useData(() => Promise.all([api.summary(), api.machines(), api.jobs()]));
   if (!data) return <Loading error={error} />;
   const [s, machines, jobs] = data;
+  const cv = s.customer_value;
 
   const counts = { critical: 0, serious: 0, warning: 0, good: 0 };
   machines.forEach((m) => (counts[healthStatus(m.p_fail_30d, m.status).kind] += 1));
@@ -42,23 +43,19 @@ export function Dashboard() {
         />
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card banner-good" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h2>Business case · year {s.business_case.year}</h2>
-          <span className="muted small">Source: {s.business_case.source}</span>
+          <h2>Value of Connected Care for our customers</h2>
+          <span className="muted small">Estimate per year for the {s.contracts.machines} monitored machines</span>
         </div>
-        <div className="bc-panel">
-          <div><div className="label">Installed base</div><div className="value">{s.business_case.installed_base.toLocaleString("en-GB")}</div></div>
-          <div><div className="label">Connected machines</div><div className="value">{s.business_case.connected_machines.toLocaleString("en-GB")}</div></div>
-          <div><div className="label">… Connected Care</div><div className="value">{s.business_case.connected_care_machines.toLocaleString("en-GB")}</div></div>
-          <div><div className="label">… Air-as-a-Service</div><div className="value">{s.business_case.air_as_a_service_fleet.toLocaleString("en-GB")}</div></div>
-          <div><div className="label">Revenue</div><div className="value">{chf(s.business_case.revenue_chf)}</div></div>
-          <div><div className="label">EBIT</div><div className="value">{chf(s.business_case.ebit_chf)} <span className="muted small">{(s.business_case.ebit_margin * 100).toFixed(1)} %</span></div></div>
-          <div><div className="label">Recurring revenue</div><div className="value">{(s.business_case.recurring_revenue_share * 100).toFixed(0)} %</div></div>
+        <div className="value-panel">
+          <div><div className="label">Customers' lost production avoided</div><div className="value">{chf(cv.saving_chf)}</div></div>
+          <div><div className="label">Connected Care fees ({chf(s.contracts.fee_chf)} / machine)</div><div className="value">{chf(cv.fee_chf)}</div></div>
+          <div><div className="label">Customer return on the fee</div><div className="value">{cv.return_on_fee?.toFixed(1)}×</div></div>
+          <div><div className="label">Downtime avoided</div><div className="value">{(cv.downtime_h_without - cv.downtime_h_with).toLocaleString("en-GB")} h</div></div>
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          This portal shows a sample of {s.machines.total} connected machines in the pilot region with the same contract mix:{" "}
-          {s.contracts.connected_care} Connected Care ({chf(s.contracts.fee_connected_care_chf)} / year) and {s.contracts.air_as_a_service} Air-as-a-Service ({chf(s.contracts.fee_air_as_a_service_chf)} / year).
+          Without predictive maintenance the fleet would lose about {cv.downtime_h_without.toLocaleString("en-GB")} operating hours a year to breakdowns; with Connected Care about {cv.downtime_h_with.toLocaleString("en-GB")} h. Each customer sees its own figures in the customer portal.
         </p>
       </div>
 

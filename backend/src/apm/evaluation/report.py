@@ -14,7 +14,7 @@ COST_ROWS = [
     ("production_loss_breakdowns", "Lost production: breakdowns"),
     ("production_loss_planned", "Lost production: planned stops"),
     ("emergency_callouts", "Emergency call-outs"),
-    ("repair_labour", "Repair labour (overtime rate)"),
+    ("repair_labour", "Breakdown repair labour (overtime rate)"),
     ("planned_labour", "Planned maintenance labour"),
     ("travel", "Travel"),
     ("overtime", "Overtime (planned)"),
@@ -42,7 +42,7 @@ def strategy_markdown(
         "# Phase 8: end-to-end evaluation of maintenance strategies",
         "",
         f"Closed-loop simulation over **{weeks} weeks** of the simulated fleet (50 compressors, "
-        "10 customers, 8 technicians). All strategies face the same machines and the same "
+        "10 customers, 4 technicians). All strategies face the same machines and the same "
         "developing failures; they differ only in the maintenance they do. See "
         "`backend/src/apm/evaluation/closed_loop.py` for the exact rules and cost model.",
         "",
@@ -61,14 +61,14 @@ def strategy_markdown(
     row("Breakdowns prevented", lambda r: str(r.prevented))
     row("Planned visits", lambda r: str(r.visits))
     row(
-        "… found and fixed the developing fault", lambda r: str(r.visits - r.visits_without_finding)
+        "… found and fixed the predicted fault",
+        lambda r: str(r.visits - r.visits_without_finding - r.visits_wrong_diagnosis),
     )
     row(
-        "… a different fault was developing (wrong diagnosis)",
+        "… found a different developing fault (inspection checklist)",
         lambda r: str(r.visits_wrong_diagnosis),
     )
-    row("… no developing fault (false alarm)",
-        lambda r: str(r.visits_without_finding - r.visits_wrong_diagnosis))  # fmt: skip
+    row("… no developing fault (false alarm)", lambda r: str(r.visits_without_finding))
     row("Unplanned downtime (operating hours)", lambda r: f"{r.unplanned_downtime_h:,.0f} h")
     row("**Availability** (machine uptime)", lambda r: f"**{100 * r.availability:.2f} %**")
     row("Planned stops during operation", lambda r: f"{r.planned_stop_h:,.0f} h")
@@ -105,9 +105,9 @@ def strategy_markdown(
             f"{base.unplanned_downtime_h:,.0f} h → {pred.unplanned_downtime_h:,.0f} h of "
             f"customer operating time; {base.breakdowns} → {pred.breakdowns} breakdowns.",
             f"- **Service cost (AeroComp):** {_chf(base.service_cost)} → "
-            f"{_chf(pred.service_cost)} ({svc_change:+.0f} %). Emergency call-outs and overtime "
-            "repairs are replaced by planned visits, which need more technician hours "
-            f"({base.technician_h:,.0f} h → {pred.technician_h:,.0f} h).",
+            f"{_chf(pred.service_cost)} ({svc_change:+.0f} %). Emergency call-outs, overtime "
+            "repairs and consequential damage are replaced by planned visits during working "
+            f"hours (technician hours {base.technician_h:,.0f} h → {pred.technician_h:,.0f} h).",
             f"- **Value for customers:** lost production (breakdowns + planned stops) "
             f"{_chf(cust_base)} → {_chf(cust_pred)} in {weeks} weeks, about "
             f"{_chf((cust_base - cust_pred) * year)} per year for this fleet.",
@@ -141,11 +141,9 @@ def strategy_markdown(
     if pred and pred.visits:
         lines.append(
             f"- **Where the predictive strategy loses money:** "
-            f"{pred.visits_without_finding} of {pred.visits} visits did not fix a developing "
-            f"fault ({pred.visits_wrong_diagnosis} of them found a different fault developing). "
-            "Better diagnosis (e.g. a technician checklist for related failure modes, or a "
-            "higher alarm threshold for 24/7 plants where every stop is expensive) is the main "
-            "lever left."
+            f"{pred.visits_without_finding} of {pred.visits} visits found no developing fault "
+            "(false alarms). A higher alarm threshold for 24/7 plants, where every stop is "
+            "expensive, is the main lever left."
         )
     lines += [
         "",
@@ -161,9 +159,10 @@ def strategy_markdown(
         "fixed-interval service only helps when it happens to coincide with a developing fault. "
         "On real fleets interval service also delays wear-out; the preventive result is "
         "therefore pessimistic.",
-        "- A visit counts only if it addresses the predicted failure mode. On site, a technician "
-        "would often also fix a different developing fault, so the predictive result is "
-        "conservative in that respect.",
+        "- Breakdown repairs take 1.6x the labour and 3x the parts of the same repair done "
+        "early (troubleshooting and consequential damage), in line with the rule of thumb that "
+        "unplanned repairs cost 3-5x planned ones. With equal repair costs the service cost "
+        "saving would be smaller; the uptime gain would be the same.",
         "- The ML model is trained once before the evaluation window and not retrained.",
         *(extra_notes or []),
         "",

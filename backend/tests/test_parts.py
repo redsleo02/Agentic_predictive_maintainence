@@ -93,7 +93,8 @@ def test_sap_sync_orders_deliveries_and_goods_issue(session, tmp_path):
     assert s2["received"][0]["qty"] == 5
     assert part.stock_qty == start + 5 == erp.get_stock()["AIR-FILTER-AC-S45"]
 
-    job = session.scalars(select(MaintenanceJob)).first()
+    reserved = select(JobPart.job_id).where(JobPart.part_id == part.id)
+    job = session.scalars(select(MaintenanceJob).where(MaintenanceJob.id.not_in(reserved))).first()
     session.add(JobPart(job_id=job.id, part_id=part.id, quantity=2))
     session.flush()
     consume_job_parts(session, job, erp)

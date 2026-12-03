@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, chf, pct } from "../api";
 import { MapView, type MapPoint } from "../components/MapView";
-import { Contract, HealthStatus, Loading, Tier, healthStatus, useData } from "../components/common";
+import { HealthStatus, Loading, Tier, healthStatus, useData } from "../components/common";
 
 const STATUS_COLOR = { critical: "#dc3c3d", serious: "#f18a59", warning: "#fbb315", good: "#0aac23" };
 const RANK = { critical: 0, serious: 1, warning: 2, good: 3 };
@@ -67,7 +67,7 @@ export function Fleet() {
           <h2>Customers</h2>
           <table>
             <thead>
-              <tr><th>Customer</th><th>Tier</th><th className="num">Contract value / yr</th><th className="num">Machines</th><th className="num">of which AaaS</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
+              <tr><th>Customer</th><th>Tier</th><th className="num">Contract value / yr</th><th className="num">Machines</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
             </thead>
             <tbody>
               {customers.map((c) => (
@@ -77,7 +77,6 @@ export function Fleet() {
                   <td><Tier tier={c.contract_tier} /></td>
                   <td className="num">{chf(c.annual_contract_value_chf)}</td>
                   <td className="num">{c.machines}</td>
-                  <td className="num">{c.machines_aaas || "–"}</td>
                   <td className="num">{c.machines_down || "–"}</td>
                   <td className="num">{c.machines_at_risk || "–"}</td>
                   <td className="num">{c.avg_health == null ? "–" : Math.round(c.avg_health)}</td>
@@ -96,14 +95,13 @@ export function Fleet() {
         </div>
         <table>
           <thead>
-            <tr><th>Machine</th><th>Customer / site</th><th>Contract</th><th>Status</th><th>Likely failure</th><th className="num">P(7 d)</th><th className="num">P(30 d)</th><th className="num">RUL</th><th>Usage</th><th className="num">Criticality</th></tr>
+            <tr><th>Machine</th><th>Customer / site</th><th>Status</th><th>Likely failure</th><th className="num">P(7 d)</th><th className="num">P(30 d)</th><th className="num">RUL</th><th>Usage</th><th className="num">Criticality</th></tr>
           </thead>
           <tbody>
             {shown.map((m) => (
               <tr key={m.machine_id} className="clickable" onClick={() => nav(`/machines/${m.machine_id}`)}>
                 <td>#{m.machine_id}<div className="muted small">{m.model}</div></td>
                 <td>{m.customer}<div className="muted small">{m.city}</div></td>
-                <td><Contract contract={m.service_contract} /></td>
                 <td><HealthStatus health={m.health} p30={m.p_fail_30d} status={m.status} /></td>
                 <td>{m.status === "down" ? "fault stop" : (m.p_fail_30d ?? 0) >= 0.2 ? m.likely_failure ?? "–" : "–"}</td>
                 <td className="num">{pct(m.p_fail_7d)}</td>

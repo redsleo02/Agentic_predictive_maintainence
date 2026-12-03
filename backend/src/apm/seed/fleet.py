@@ -46,7 +46,7 @@ USAGE_PATTERNS: dict[str, dict[str, list[list[str]]]] = {
 }
 
 # tier -> (SLA response hours, legacy value per machine; contract values now come from the
-# business case fees per machine, see apm.business_case)
+# Connected Care fee per machine, see apm.connected_care)
 TIER_TERMS = {
     "basic": (72, 1_500),
     "standard": (24, 3_000),
@@ -55,13 +55,13 @@ TIER_TERMS = {
 
 # name, industry, tier, usage pattern, downtime cost CHF/h, sites, machines, model weights
 CUSTOMERS: list[dict] = [
-    dict(name="Brauerei Talblick GmbH", aaas=1, industry="Food & beverage", tier="premium",
+    dict(name="Brauerei Talblick GmbH", industry="Food & beverage", tier="premium",
          pattern="three_shift", downtime_cost=2_000, sites=["Ulm"], machines=5,
          models={"AC-S45": 2, "AC-OF37": 3}),
-    dict(name="Neckar Metallbau AG", aaas=1, industry="Metal fabrication", tier="standard",
+    dict(name="Neckar Metallbau AG", industry="Metal fabrication", tier="standard",
          pattern="two_shift", downtime_cost=1_200, sites=["Heilbronn", "Stuttgart"], machines=6,
          models={"AC-S22": 2, "AC-S45": 3, "AC-S75V": 1}),
-    dict(name="Rheinpharm Produktion GmbH", aaas=1, industry="Pharmaceuticals", tier="premium",
+    dict(name="Rheinpharm Produktion GmbH", industry="Pharmaceuticals", tier="premium",
          pattern="continuous", downtime_cost=5_000, sites=["Mannheim", "Karlsruhe"], machines=7,
          models={"AC-OF37": 5, "AC-S45": 1}),
     dict(name="Alpenblick Molkerei eG", industry="Dairy", tier="standard",
@@ -70,7 +70,7 @@ CUSTOMERS: list[dict] = [
     dict(name="Kunststofftechnik Enz GmbH", industry="Plastics", tier="basic",
          pattern="two_shift", downtime_cost=900, sites=["Pforzheim"], machines=4,
          models={"AC-S22": 2, "AC-S45": 2}),
-    dict(name="Schwaben Automotive Komponenten GmbH", aaas=2, industry="Automotive supplier",
+    dict(name="Schwaben Automotive Komponenten GmbH", industry="Automotive supplier",
          tier="premium", pattern="three_shift", downtime_cost=4_000,
          sites=["Stuttgart", "Reutlingen"], machines=8,
          models={"AC-S45": 3, "AC-S75V": 3, "AC-S22": 1}),
@@ -80,7 +80,7 @@ CUSTOMERS: list[dict] = [
     dict(name="Donau Druckerei GmbH", industry="Printing", tier="standard",
          pattern="two_shift_sat", downtime_cost=1_000, sites=["Ulm", "Augsburg"], machines=4,
          models={"AC-S11": 1, "AC-S22": 2}),
-    dict(name="Bodensee Glas & Keramik AG", aaas=1, industry="Glass & ceramics", tier="premium",
+    dict(name="Bodensee Glas & Keramik AG", industry="Glass & ceramics", tier="premium",
          pattern="continuous", downtime_cost=3_500, sites=["Friedrichshafen"], machines=5,
          models={"AC-S75V": 2, "AC-S45": 2}),
     dict(name="Hohenlohe Textil GmbH", industry="Textiles", tier="basic",

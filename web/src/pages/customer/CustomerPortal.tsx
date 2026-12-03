@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { chf, customerApi, PATTERN_LABELS, pct, type CustomerNotification } from "../../api";
-import { Contract, Loading, StatTile, Status, useData } from "../../components/common";
+import { Loading, StatTile, Status, useData } from "../../components/common";
 import { CustomerCalendarPage } from "./CustomerCalendar";
+import { CustomerSavings } from "./CustomerSavings";
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -40,6 +41,7 @@ export function CustomerPortal() {
         <div className="brand-sub">Connected Care · {overview.data?.customer.name ?? "customer portal"}</div>
         <nav className="nav">
           <NavLink to={`/customer/${cid}`} end>My machines</NavLink>
+          <NavLink to={`/customer/${cid}/savings`}>My savings</NavLink>
           <NavLink to={`/customer/${cid}/calendar`}>Calendar &amp; availability</NavLink>
           <NavLink to={`/customer/${cid}/requests`}>Maintenance requests {open > 0 && <span className="badge-count">{open}</span>}</NavLink>
         </nav>
@@ -48,6 +50,7 @@ export function CustomerPortal() {
       <main>
         <Routes>
           <Route index element={<Overview cid={cid} reloadKey={overview.data?.now} />} />
+          <Route path="savings" element={<CustomerSavings cid={cid} />} />
           <Route path="calendar" element={<CustomerCalendarPage cid={cid} />} />
           <Route path="requests" element={<Requests cid={cid} onChange={overview.reload} />} />
         </Routes>
@@ -75,6 +78,13 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
           </div>
         </div>
       )}
+      <div className="card banner-good row" style={{ marginBottom: 16, justifyContent: "space-between" }}>
+        <span>
+          Connected Care saves you about <strong>{chf(data.value.saving_chf)} a year</strong> in lost production,{" "}
+          <strong>{data.value.return_on_fee?.toFixed(1)}×</strong> your fee: {data.value.downtime_h_without - data.value.downtime_h_with} hours of downtime avoided.
+        </span>
+        <button onClick={() => nav(`/customer/${cid}/savings`)}>See my savings</button>
+      </div>
       <div className="kpis">
         <StatTile hero label="Availability, last 30 days" value={k.availability_30d == null ? "–" : `${(k.availability_30d * 100).toFixed(1)} %`} delta="of planned operating hours without a fault stop" />
         <StatTile label="Unplanned downtime, last 30 days" value={k.unplanned_downtime_h_30d == null ? "–" : `${k.unplanned_downtime_h_30d} h`} />
@@ -85,14 +95,13 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
         <h2>Machines</h2>
         <table>
           <thead>
-            <tr><th>Machine</th><th>Site</th><th>Contract</th><th>Status</th><th>Finding</th><th>Next service visit</th><th className="num">Availability (30 d)</th><th>Operating hours</th></tr>
+            <tr><th>Machine</th><th>Site</th><th>Status</th><th>Finding</th><th>Next service visit</th><th className="num">Availability (30 d)</th><th>Operating hours</th></tr>
           </thead>
           <tbody>
             {data.machines.map((m) => (
               <tr key={m.machine_id}>
                 <td>#{m.machine_id} {m.model}<div className="muted small">Serial {m.serial}</div></td>
                 <td>{m.site}</td>
-                <td><Contract contract={m.service_contract} /><div className="muted small">{chf(m.annual_fee_chf)} / year</div></td>
                 <td><Status kind={m.state_kind}>{m.state}</Status>{m.health != null && <div className="muted small">health score {Math.round(m.health)}</div>}</td>
                 <td>{m.issue ?? "–"}</td>
                 <td>{m.next_visit ? <>{fmt(m.next_visit.start)}<div className="muted small">{m.next_visit.status === "confirmed" ? "confirmed" : "proposed"}</div></> : "–"}</td>

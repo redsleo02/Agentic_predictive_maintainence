@@ -10,16 +10,22 @@ They differ only in what maintenance they do:
 - **predictive** (this system): every Monday the ML analyzer assesses the fleet with the data
   known at that time, the optimizer plans the week, and the visits are carried out. A visit
   prevents a breakdown if it happens while the predicted failure mode is developing on that
-  machine. A visit without a matching fault (false alarm or wrong diagnosis) still stops the
-  machine. After every week the telemetry of machines that were visited is re-simulated, so
-  next week's assessment sees the repair.
+  machine. The technician also runs the inspection checklist and fixes any other fault that
+  is developing on the machine. A visit without any developing fault (false alarm) still stops
+  the machine; the parts brought along go back to stock. After every week the telemetry of
+  machines that were visited is re-simulated, so next
+  week's assessment sees the repair.
 
 Corrective repairs after a breakdown work the same way in all strategies (contract response
 time + repair time). The ML model is trained once on the history before the evaluation window.
 
 Costs (CHF), identical for all strategies:
 - breakdown: lost production (scheduled operating hours while down x downtime cost/h x
-  criticality factor) + emergency call-out + repair labour at overtime rate + travel + parts
+  criticality factor) + emergency call-out + repair labour at overtime rate + travel + parts.
+  A breakdown repair takes longer and needs more parts than fixing the same fault early:
+  troubleshooting without data, and consequential damage (a seized bearing damages the airend,
+  overheating degrades seals and the motor). Industry rule of thumb: an unplanned repair costs
+  3-5x a planned one.
 - planned visit: labour + travel (+ overtime and Saturday premiums for the predictive plan)
   + parts + lost production if the machine has to stop during scheduled operation
 """
@@ -54,6 +60,8 @@ from apm.simulator import FailureEvent, load_specs, sample_events, schedule_mask
 from apm.simulator.machine import MachineSpec
 
 TECH_RATE = 76.0  # CHF/h, average technician cost
+CORRECTIVE_LABOUR_FACTOR = 1.6  # troubleshooting + consequential repairs after a breakdown
+CORRECTIVE_PARTS_FACTOR = 3.0  # consequential damage: more and more expensive parts
 PREVENTIVE_DURATION_H = 3.0
 SERVICE_MODES = ("AIR_FILTER_CLOG", "OIL_DEGRADATION", "OIL_SEPARATOR_CLOG", "COOLER_FOULING")
 
@@ -66,7 +74,7 @@ class StrategyResult:
     prevented: int = 0
     visits: int = 0
     visits_without_finding: int = 0  # no developing fault of the expected kind
-    visits_wrong_diagnosis: int = 0  # a different fault was developing (counted as no finding)
+    visits_wrong_diagnosis: int = 0  # fixed a different fault than predicted (checklist)
     unplanned_downtime_h: float = 0.0  # scheduled operating hours lost to breakdowns
     planned_stop_h: float = 0.0  # scheduled operating hours lost to planned maintenance
     scheduled_h: float = 0.0
@@ -203,18 +211,19 @@ def account(
             down_h = _scheduled_hours(fs, mid, e.failure, min(e.restored, w1))
             r.unplanned_downtime_h += down_h
             repair_h = fs.modes[e.failure_mode].repair_duration_h
+            repair_h *= CORRECTIVE_LABOUR_FACTOR
             r.technician_h += repair_h + travel_minutes(2 * fs.nearest_km[mid]) / 60
             book(e.failure, "production_loss_breakdowns", down_h * fs.loss_per_h(mid))
             book(e.failure, "emergency_callouts", EMERGENCY_CALLOUT)
             book(e.failure, "repair_labour", repair_h * TECH_RATE * OVERTIME_FACTOR)
             book(e.failure, "travel", fs.round_trip_chf(mid))
-            book(e.failure, "parts", fs.parts_cost(mid, e.failure_mode))
+            book(e.failure, "parts", CORRECTIVE_PARTS_FACTOR * fs.parts_cost(mid, e.failure_mode))
     for v in visits:
         if not (w0 <= v.start < w1):
             continue
         r.visits += 1
         r.visits_without_finding += not v.found_fault
-        r.visits_wrong_diagnosis += (not v.found_fault) and v.other_fault
+        r.visits_wrong_diagnosis += v.found_fault and v.other_fault
         stop_h = _scheduled_hours(fs, v.machine_id, v.start, v.end)
         r.planned_stop_h += stop_h
         r.technician_h += (v.end - v.start).total_seconds() / 3600
@@ -339,13 +348,17 @@ def run_predictive(
                     continue
                 e = _match(events[job.machine_id], job.failure_mode, start)
                 other = False
+                if e is None:
+                    # Inspection checklist: the sensor data shows which signals are off, so the
+                    # technician also finds a different fault that is developing.
+                    e = _match(events[job.machine_id], None, start, modes=set(fs.modes))
+                    other = e is not None
                 if e is not None:
                     e.repair_start, e.repair_end = start, end
+                    parts = fs.parts_cost(job.machine_id, e.failure_mode)
                 else:
                     stops[job.machine_id].append((start, end))
-                    other = any(not x.prevented and x.onset <= start < x.failure
-                                for x in events[job.machine_id])  # fmt: skip
-                parts = fs.parts_cost(job.machine_id, job.failure_mode) if job.failure_mode else 0.0
+                    parts = 0.0  # false alarm: inspection only, parts go back to stock
                 labour = job.duration / 60 * techs[v.tech_id].hourly_cost_chf
                 visits.append(
                     PlannedVisit(job.machine_id, start, end, e is not None, labour, parts, other)

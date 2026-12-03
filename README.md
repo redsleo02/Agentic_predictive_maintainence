@@ -88,7 +88,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
   with most change near the end; symptom strength varies per event.
 - Failure rates scale with running hours and machine age; calibrated to about 1.5 breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
 - After a breakdown the machine is down for SLA response time + repair time.
-- The demo is set in **year 3 of the business case** (`apm/business_case.py`): of the 50 sample machines, 44 are on Connected Care (CHF 4,000 / year) and 6 on Air-as-a-Service (CHF 11,000 / year, machines at most 3 years old), the same 12.7 % AaaS share as the year-3 connected fleet (270 of 2,125). All amounts are in CHF.
+- All 50 machines are on Connected Care (CHF 4,000 per machine and year, `apm/connected_care.py`). All amounts are in CHF.
 - Sensor data includes noise, day-to-day variation, spikes and dropouts; stopped machines report no values.
 
 ## Prediction (Phase 2)
@@ -183,7 +183,16 @@ authentication yet).
 ![Customer maintenance requests](docs/img-customer-requests.png)
 
 - **My machines:** status in customer wording (good / needs attention / service planned /
-  stopped), availability and unplanned downtime over the last 30 days, next visits.
+  stopped), availability and unplanned downtime over the last 30 days, next visits, and a
+  banner with the yearly saving.
+- **My savings:** what Connected Care is worth to the customer: expected lost production per
+  year without and with Connected Care next to the fee, the return on the fee, downtime
+  avoided, availability, faults caught early (each with the downtime and lost production it
+  avoids) and the saving per machine. Estimate from the closed-loop evaluation (breakdowns
+  per machine-year) and the customer's own contract data (response time, operating hours,
+  downtime cost per hour, criticality of each machine).
+
+![Customer savings](docs/img-customer-savings.png)
 - **Calendar & availability:** two weeks of operating hours, blocked periods and service
   visits; edit standard operating hours per machine; block or unblock periods.
 - **Maintenance requests:** each proposal shows machine, work, urgency, expected duration,
@@ -243,10 +252,15 @@ assessment sees the repair). Full results and limitations:
 
 | 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
 |---|---|---|---|
-| Breakdowns | 22 | 22 | **7** |
-| Availability | 99.53 % | 99.53 % | **99.88 %** |
-| AeroComp service cost | 30.2k CHF | 49.8k CHF | **22.3k CHF** |
-| Total incl. customers' lost production | 840k CHF | 943k CHF | **210k CHF** |
+| Breakdowns | 22 | 21 | **5** |
+| Availability | 99.53 % | 99.55 % | **99.94 %** |
+| AeroComp service cost | 43.0k CHF | 60.0k CHF | **25.3k CHF (−41 %)** |
+| Total incl. customers' lost production | 853k CHF | 942k CHF | **151k CHF (−82 %)** |
+
+A breakdown repair costs 1.6x the labour and 3x the parts of the same repair done early
+(troubleshooting and consequential damage), in line with the rule of thumb that unplanned
+repairs cost 3-5x planned ones. Per machine and year: service cost 2,793 → 1,647 CHF,
+breakdowns 1.43 → 0.33.
 
 Synthetic data, one seed: the simulator and the features share the same assumptions, so
 real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes

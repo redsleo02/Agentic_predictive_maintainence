@@ -49,7 +49,10 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 ## 4. The customer's view (2 min)
 
 - Open *Customer portal (demo)* → pick the customer of a scheduled job.
-- *My machines*: availability, machine status in plain words.
+- *My machines*: availability, machine status in plain words, savings banner.
+- *My savings*: lost production per year without vs with Connected Care next to the fee
+  (e.g. Rheinpharm: about CHF 239k saved per year, 8.5x the fee); the faults caught early,
+  each with the downtime it avoids.
 - *Calendar*: operating hours, blocked periods, planned visits.
 - (Prepare by approving one notification draft in *Agent & approvals*, or let the agent
   draft them in step 5.) *Maintenance requests* → **Suggest another date** with a reason.
@@ -76,11 +79,11 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
-- Breakdowns 22 → 7, availability 99.53 % → 99.88 %.
-- AeroComp's service cost −26 % (fewer emergency call-outs and overtime repairs), customers'
-  lost production −77 %: the value a Connected Care contract can capture.
-- Per machine and year: service cost ≈ 1,450 CHF vs a Connected Care price of 4,000 CHF
-  (business case, `AeroComp_Business_Case_v3.xlsx`).
+- Breakdowns 22 → 5, availability 99.53 % → 99.94 %.
+- AeroComp's service cost −41 % (fewer emergency call-outs, overtime repairs and consequential
+  damage), customers' lost production −84 %: the value a Connected Care contract can capture.
+- Per machine and year: service cost ≈ 1,650 CHF vs a Connected Care price of 4,000 CHF
+  (business case, `AeroComp_Business_Case_v3.xlsx`, sheet 'Connected Care only').
 - Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
 
 ## If something goes wrong
