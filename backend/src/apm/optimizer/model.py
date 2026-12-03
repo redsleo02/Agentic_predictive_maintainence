@@ -1,15 +1,15 @@
 """Planning data model and cost assumptions.
 
 Time is measured in **minutes from the planning start** (Monday 00:00 of the planning
-week). All costs are in EUR.
+week). All costs are in CHF.
 
 Cost assumptions (realistic placeholders for a German field-service organisation):
 - Travel: road distance ≈ 1.3 × straight-line distance, average 75 km/h,
-  0.45 EUR/km vehicle cost plus the technician's hourly rate for travel time.
+  0.45 CHF/km vehicle cost plus the technician's hourly rate for travel time.
 - Overtime: +50 % on the hourly rate after 16:00 (at most until 19:00, for long repairs).
-  Saturday shifts (07:00-13:00) cost a fixed 250 EUR premium on top.
+  Saturday shifts (07:00-13:00) cost a fixed 250 CHF premium on top.
 - Breakdown impact = customer downtime cost/h × criticality factor ×
-  (SLA response time + repair time) + 800 EUR emergency call-out.
+  (SLA response time + repair time) + 800 CHF emergency call-out.
 - Maintenance during production stops production for the repair duration:
   downtime cost/h × criticality factor × duration. Backup compressors soften this
   (criticality 1 = backup machine).
@@ -94,8 +94,8 @@ class PlanningJob:
     p_fail_7d: float
     p_fail_30d: float
     rul_days: float | None
-    impact_eur: float  # cost of a breakdown
-    priority_eur: float  # risk-weighted, contract-weighted impact
+    impact_chf: float  # cost of a breakdown
+    priority_chf: float  # risk-weighted, contract-weighted impact
     waiting_cost_per_min: float
     production_loss_per_min: float  # cost of stopping the machine for maintenance
     is_code_red: bool

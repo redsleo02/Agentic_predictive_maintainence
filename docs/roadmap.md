@@ -43,7 +43,7 @@ prioritized schedule → dashboard), then add depth to each module.
 - [ ] Spike: OpenTSLM for natural-language explanations
 
 ### Phase 3: Priority & scheduling optimizer ✅
-- [x] Priority in EUR: risk × breakdown cost (downtime cost × criticality × SLA + repair time) × contract weight
+- [x] Priority in CHF: risk × breakdown cost (downtime cost × criticality × SLA + repair time) × contract weight
 - [x] Job generator: assessment → job (skill, parts, duration, predicted failure date); corrective jobs for machines that are down
 - [x] Parts reserved by priority; missing parts delay the earliest date by the lead time
 - [x] OR-Tools routing over technician shifts (Mon–Sat): skills, travel, absences, blackouts, overtime, Saturday premium
@@ -80,7 +80,7 @@ prioritized schedule → dashboard), then add depth to each module.
 ### Phase 7: Spare parts planning & SAP ✅
 - [x] Weekly demand forecast (8 weeks) per part: planned jobs, predicted failures (P(failure) × parts at the predicted date), normal wear (failure rates estimated from service history × planned running hours)
 - [x] Reorder policy: safety stock for 95 % service level, reorder point, order-up-to level, just-in-time "order by" date
-- [x] Automatic order proposals; orders below 500 EUR auto-approved, larger ones to the approvals inbox; agent tool `plan_parts_orders`
+- [x] Automatic order proposals; orders below 500 CHF auto-approved, larger ones to the approvals inbox; agent tool `plan_parts_orders`
 - [x] Mock SAP adapter (stock master, purchase requisitions, deliveries, goods issues) + sync; documented S/4HANA OData stub
 - [x] Parts consumed when a job is marked done; jobs waiting for parts become available after delivery
 - [x] Spare parts page in the internal portal

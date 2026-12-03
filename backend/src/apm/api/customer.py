@@ -119,6 +119,7 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
             rows.append({
                 "machine_id": m.id, "model": m.model.name, "serial": m.serial,
                 "site": m.site.city, "usage_pattern": m.usage_schedule.pattern,
+                "service_contract": m.service_contract.value, "annual_fee_chf": m.annual_fee_chf,
                 "health": ha.health_score if ha else None, "state": state, "state_kind": kind,
                 "issue": issue,
                 "availability_30d": avail["per_machine"].get(m.id),

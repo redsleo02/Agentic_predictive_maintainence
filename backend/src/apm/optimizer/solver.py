@@ -11,7 +11,7 @@
 - **Hard constraints**: technician skill, absences, customer blackout days (except Code
   Red, which then needs the customer's OK), part availability, working hours (overtime
   until 19:00 on weekdays).
-- **Objective** (EUR, minimised): travel + overtime + Saturday premiums + production loss
+- **Objective** (CHF, minimised): travel + overtime + Saturday premiums + production loss
   + risk of waiting (a cost per minute until the job starts, from the job's priority and
   remaining useful life) + priority of skipped jobs.
 """
@@ -36,7 +36,7 @@ from apm.optimizer.problem import Problem
 
 CENTS = 100
 CODE_RED_PENALTY_FACTOR = 5
-FIXED_PENALTY_EUR = 10_000_000
+FIXED_PENALTY_CHF = 10_000_000
 
 
 @dataclass(frozen=True)
@@ -149,9 +149,9 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
                         cumul.RemoveInterval(b1 + 1, a2 - 1)
             waiting = max(1, int(round(job.waiting_cost_per_min * CENTS)))
             time_dim.SetCumulVarSoftUpperBound(index, 0, waiting)
-        penalty = job.priority_eur * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
+        penalty = job.priority_chf * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
         if job.fixed:
-            penalty = FIXED_PENALTY_EUR  # a confirmed appointment is kept whenever feasible
+            penalty = FIXED_PENALTY_CHF  # a confirmed appointment is kept whenever feasible
         routing.AddDisjunction(
             [manager.NodeToIndex(i) for i in idxs], int(round(penalty * CENTS)), 1
         )

@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
-import { api, dateTime, eur, pct } from "../api";
+import { api, dateTime, chf, pct } from "../api";
 import { LineChart } from "../components/charts";
-import { HealthStatus, Loading, StatTile, Tier, useData } from "../components/common";
+import { Contract, HealthStatus, Loading, StatTile, Tier, useData } from "../components/common";
 
 const UNITS: Record<string, string> = {
   discharge_pressure_bar: "bar", discharge_temp_c: "°C", oil_temp_c: "°C", ambient_temp_c: "°C",
@@ -20,7 +20,7 @@ export function Machine() {
     <>
       <h1>Machine #{m.machine_id} · {m.model}</h1>
       <p className="subtitle">
-        Serial {m.serial} · {m.customer.name}, {m.site.city} · <Tier tier={m.customer.contract_tier} /> · installed {m.installed} ·{" "}
+        Serial {m.serial} · {m.customer.name}, {m.site.city} · <Contract contract={m.service_contract} /> ({chf(m.annual_fee_chf)} / year) · <Tier tier={m.customer.contract_tier} /> SLA · installed {m.installed} ·{" "}
         {Math.round(m.running_hours).toLocaleString("en-GB")} running hours · {m.usage_pattern.replace(/_/g, " ")}
       </p>
 
@@ -29,7 +29,7 @@ export function Machine() {
         <StatTile label="P(failure within 7 days)" value={pct(a?.p_fail_7d)} />
         <StatTile label="P(failure within 30 days)" value={pct(a?.p_fail_30d)} />
         <StatTile label="Remaining useful life" value={a?.rul_days == null ? "–" : `${Math.round(a.rul_days)} days`} delta={a?.likely_failure ?? undefined} />
-        <StatTile label="Customer downtime cost" value={`${eur(m.customer.downtime_cost_eur_per_h)}/h`} delta={`SLA ${m.customer.sla_response_hours} h`} />
+        <StatTile label="Customer downtime cost" value={`${chf(m.customer.downtime_cost_chf_per_h)}/h`} delta={`SLA ${m.customer.sla_response_hours} h`} />
       </div>
 
       <div className="grid cols-2" style={{ marginBottom: 16 }}>

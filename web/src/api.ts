@@ -22,7 +22,26 @@ export type Summary = {
   health_bands: Record<string, number>;
   avg_health: number;
   jobs: { scheduled: number; unscheduled: number; confirmed: number; code_red: number };
-  contract_value_at_risk_eur: number;
+  contract_value_at_risk_chf: number;
+  contracts: {
+    connected_care: number;
+    air_as_a_service: number;
+    annual_value_chf: number;
+    fee_connected_care_chf: number;
+    fee_air_as_a_service_chf: number;
+  };
+  business_case: {
+    year: number;
+    source: string;
+    installed_base: number;
+    connected_care_machines: number;
+    air_as_a_service_fleet: number;
+    connected_machines: number;
+    revenue_chf: number;
+    ebit_chf: number;
+    ebit_margin: number;
+    recurring_revenue_share: number;
+  };
   plan: null | { created_at: string; plan_start: string; optimized: Kpis; naive: Kpis };
   inbox: { notification_drafts: number; purchase_orders: number };
 };
@@ -40,6 +59,8 @@ export type MachineRow = {
   criticality: number;
   status: string;
   usage_pattern: string;
+  service_contract: string;
+  annual_fee_chf: number;
   health: number | null;
   p_fail_7d: number | null;
   p_fail_30d: number | null;
@@ -57,7 +78,7 @@ export type Job = {
   type: string;
   status: string;
   failure_mode: string;
-  priority_eur: number;
+  priority_chf: number;
   code_red: boolean;
   duration_h: number;
   predicted_failure: string | null;
@@ -74,6 +95,8 @@ export type MachineDetail = {
   serial: string;
   model: string;
   status: string;
+  service_contract: string;
+  annual_fee_chf: number;
   criticality: number;
   running_hours: number;
   installed: string;
@@ -83,9 +106,9 @@ export type MachineDetail = {
     name: string;
     industry: string;
     contract_tier: string;
-    annual_contract_value_eur: number;
+    annual_contract_value_chf: number;
     sla_response_hours: number;
-    downtime_cost_eur_per_h: number;
+    downtime_cost_chf_per_h: number;
   };
   assessment: null | {
     health: number;
@@ -113,10 +136,11 @@ export type Customer = {
   name: string;
   industry: string;
   contract_tier: string;
-  annual_contract_value_eur: number;
+  annual_contract_value_chf: number;
   sla_response_hours: number;
-  downtime_cost_eur_per_h: number;
+  downtime_cost_chf_per_h: number;
   machines: number;
+  machines_aaas: number;
   machines_down: number;
   machines_at_risk: number;
   avg_health: number | null;
@@ -171,7 +195,7 @@ export type Inbox = {
     sku: string;
     name: string;
     quantity: number;
-    value_eur: number;
+    value_chf: number;
     supplier: string;
     reason: string | null;
     expected_delivery: string | null;
@@ -234,8 +258,8 @@ export const api = {
 
 // ---------------------------------------------------------------- formatting
 
-export const eur = (v: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", notation: v >= 100_000 ? "compact" : "standard", maximumFractionDigits: v >= 100_000 ? 1 : 0 }).format(v);
+export const chf = (v: number) =>
+  new Intl.NumberFormat("en-GB", { style: "currency", currency: "CHF", notation: v >= 100_000 ? "compact" : "standard", maximumFractionDigits: v >= 100_000 ? 1 : 0 }).format(v);
 
 export const pct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)} %`);
 
@@ -261,6 +285,8 @@ export type CustomerOverview = {
     serial: string;
     site: string;
     usage_pattern: string;
+    service_contract: string;
+    annual_fee_chf: number;
     health: number | null;
     state: string;
     state_kind: "good" | "warning" | "serious" | "critical";
@@ -333,10 +359,10 @@ export type PartRow = {
   name: string;
   category: string;
   unit: string;
-  unit_cost_eur: number;
+  unit_cost_chf: number;
   supplier: string;
   lead_time_days: number;
-  stock_value_eur: number;
+  stock_value_chf: number;
   forecast: { committed: number[]; predicted: number[]; baseline: number[] };
   jobs_waiting: number;
   stock: number;
@@ -353,7 +379,7 @@ export type PartRow = {
 };
 
 export type PartsData = {
-  kpis: { stock_value_eur: number; parts_below_reorder_point: number; parts_at_risk_of_stockout: number; jobs_waiting_for_parts: number; on_order_value_eur: number };
+  kpis: { stock_value_chf: number; parts_below_reorder_point: number; parts_at_risk_of_stockout: number; jobs_waiting_for_parts: number; on_order_value_chf: number };
   weeks: string[];
   parts: PartRow[];
 };
@@ -363,7 +389,7 @@ export type PurchaseOrderRow = {
   sku: string;
   name: string;
   quantity: number;
-  value_eur: number;
+  value_chf: number;
   status: string;
   created_by: string;
   auto_approved: boolean;
@@ -381,4 +407,9 @@ export const partsApi = {
   sync: (advanceDays = 0) =>
     request<{ today: string; pushed: unknown[]; received: unknown[]; stock_updates: number }>(`/api/sap/sync?advance_days=${advanceDays}`, { method: "POST" }),
   status: () => request<{ system: string; last_sync: null | { at: string; today: string; pushed: unknown[]; received: unknown[]; stock_updates: number } }>("/api/sap/status"),
+};
+
+export const CONTRACT_LABELS: Record<string, string> = {
+  connected_care: "Connected Care",
+  air_as_a_service: "Air-as-a-Service",
 };

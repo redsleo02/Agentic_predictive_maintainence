@@ -103,7 +103,7 @@ ALL_MODELS = OIL_INJECTED + ["AC-OF37"]
 WITH_DRYER = [m["code"] for m in MACHINE_MODELS if m["has_integrated_dryer"]]
 
 # Parts that exist once per model:
-# (category, name, base cost EUR, lead time days, supplier, models)
+# (category, name, base cost CHF, lead time days, supplier, models)
 _PER_MODEL_PARTS: list[tuple[str, str, float, int, str, list[str]]] = [
     ("air_filter", "Air filter element", 45, 3, "FiltraTec", ALL_MODELS),
     ("oil_filter", "Oil filter", 38, 3, "FiltraTec", ALL_MODELS),
@@ -138,13 +138,13 @@ def parts_catalogue() -> list[dict]:
                 name=f"{name} {model}",
                 category=category,
                 unit="pcs",
-                unit_cost_eur=round(cost * _SIZE_FACTOR[model], 2),
+                unit_cost_chf=round(cost * _SIZE_FACTOR[model], 2),
                 lead_time_days=lead,
                 supplier=supplier,
                 models=[model],
             ))  # fmt: skip
     for sku, category, name, unit, cost, lead, supplier, models in _SHARED_PARTS:
         parts.append(dict(sku=sku, name=name, category=category, unit=unit,
-                          unit_cost_eur=cost, lead_time_days=lead, supplier=supplier,
+                          unit_cost_chf=cost, lead_time_days=lead, supplier=supplier,
                           models=list(models)))  # fmt: skip
     return parts

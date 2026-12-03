@@ -115,7 +115,7 @@ def _job_dict(session: Session, j: MaintenanceJob) -> dict:
         "type": j.job_type.value,
         "status": j.status.value,
         "failure_mode": fm.name if fm else "unknown fault (machine down)",
-        "priority_eur": round(j.priority_score),
+        "priority_chf": round(j.priority_score),
         "code_red": j.is_code_red,
         "duration_h": j.estimated_duration_h,
         "predicted_failure": _fmt(j.due_by),
@@ -188,6 +188,8 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
         "serial": m.serial,
         "model": m.model.name,
         "status": m.status.value,
+        "service_contract": m.service_contract.value,
+        "annual_fee_chf": m.annual_fee_chf,
         "criticality": m.criticality,
         "running_hours": m.running_hours,
         "installed": str(m.install_date),
@@ -197,9 +199,9 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
             "name": c.name,
             "industry": c.industry,
             "contract_tier": c.contract_tier.value,
-            "annual_contract_value_eur": c.annual_contract_value_eur,
+            "annual_contract_value_chf": c.annual_contract_value_chf,
             "sla_response_hours": c.sla_response_hours,
-            "downtime_cost_eur_per_h": c.downtime_cost_eur_per_h,
+            "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
         },
         "assessment": None if ha is None else {
             "health": ha.health_score,
@@ -286,7 +288,7 @@ def check_parts(ctx: ToolContext, sku: str | None) -> dict:
             "reserved_for_jobs": int(reserved.get(p.id, 0)), "free": int(free),
             "safety_stock": p.safety_stock, "reorder_point": p.reorder_point,
             "lead_time_days": p.lead_time_days, "on_order": int(on_order.get(p.id, 0)),
-            "unit_cost_eur": p.unit_cost_eur,
+            "unit_cost_chf": p.unit_cost_chf,
         }  # fmt: skip
         if sku or free + row["on_order"] < p.reorder_point:
             rows.append(row)
@@ -327,8 +329,8 @@ def run_planner(ctx: ToolContext) -> dict:
             if opt.in_idle_window == opt.in_idle_window
             else None,
             "travel_km": round(opt.travel_km),
-            "total_expected_cost_eur": round(opt.total_cost),
-            "naive_dispatch_total_cost_eur": round(naive.total_cost),
+            "total_expected_cost_chf": round(opt.total_cost),
+            "naive_dispatch_total_cost_chf": round(naive.total_cost),
         },
     }
 
@@ -343,7 +345,7 @@ def plan_parts_orders(ctx: ToolContext) -> dict:
              "quantity": po.quantity, "status": po.status.value, "reason": po.reason}
             for po in orders
         ],
-        "note": "Orders below 500 EUR are approved automatically and go to SAP with the next "
+        "note": "Orders below 500 CHF are approved automatically and go to SAP with the next "
                 "sync; larger ones wait for approval.",
     }  # fmt: skip
 
@@ -409,7 +411,7 @@ def propose_purchase_order(ctx: ToolContext, sku: str, quantity: int, reason: st
     s.flush()
     return {"purchase_order_id": po.id, "status": "proposed (needs human approval)",
             "sku": p.sku, "quantity": quantity, "supplier": p.supplier,
-            "value_eur": round(quantity * p.unit_cost_eur, 2),
+            "value_chf": round(quantity * p.unit_cost_chf, 2),
             "expected_delivery_if_approved_today": str(po.expected_delivery)}  # fmt: skip
 
 

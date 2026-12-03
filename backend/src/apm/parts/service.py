@@ -14,7 +14,7 @@ from apm.parts.forecast import OPEN_JOBS, WEEKS, forecast_demand
 from apm.parts.policy import Recommendation, recommend
 
 OPEN_ORDERS = [OrderStatus.PROPOSED, OrderStatus.APPROVED, OrderStatus.ORDERED]
-DEFAULT_AUTO_APPROVE_EUR = 500.0
+DEFAULT_AUTO_APPROVE_CHF = 500.0
 
 
 def parts_report(session: Session, now: datetime) -> list[dict]:
@@ -38,9 +38,9 @@ def parts_report(session: Session, now: datetime) -> list[dict]:
                         arrivals[p.id], now, waiting[p.id])  # fmt: skip
         rows.append({
             "part_id": p.id, "sku": p.sku, "name": p.name, "category": p.category,
-            "unit": p.unit, "unit_cost_eur": p.unit_cost_eur, "supplier": p.supplier,
+            "unit": p.unit, "unit_cost_chf": p.unit_cost_chf, "supplier": p.supplier,
             "lead_time_days": p.lead_time_days,
-            "stock_value_eur": round(p.stock_qty * p.unit_cost_eur, 2),
+            "stock_value_chf": round(p.stock_qty * p.unit_cost_chf, 2),
             "forecast": {"committed": [round(x, 2) for x in fc.committed],
                          "predicted": [round(x, 2) for x in fc.predicted],
                          "baseline": [round(x, 2) for x in fc.baseline]},
@@ -54,12 +54,12 @@ def parts_report(session: Session, now: datetime) -> list[dict]:
 def plan_orders(
     session: Session,
     now: datetime,
-    auto_approve_below_eur: float = DEFAULT_AUTO_APPROVE_EUR,
+    auto_approve_below_chf: float = DEFAULT_AUTO_APPROVE_CHF,
     created_by: str = "planner",
 ) -> list[PurchaseOrder]:
     """Create purchase orders for every part below its reorder point.
 
-    Orders worth less than ``auto_approve_below_eur`` are approved right away (they go to SAP
+    Orders worth less than ``auto_approve_below_chf`` are approved right away (they go to SAP
     with the next sync); larger ones wait for a human in the approvals inbox. Open orders count
     towards the inventory position, so running this twice does not order twice.
     """
@@ -68,8 +68,8 @@ def plan_orders(
         if row["order_qty"] <= 0:
             continue
         part = session.get(Part, row["part_id"])
-        value = row["order_qty"] * part.unit_cost_eur
-        auto = value < auto_approve_below_eur
+        value = row["order_qty"] * part.unit_cost_chf
+        auto = value < auto_approve_below_chf
         demand = sum(row["forecast"]["committed"][:2])
         reason = (
             f"Inventory position {row['inventory_position']} below reorder point "
@@ -93,13 +93,13 @@ def plan_orders(
 
 def inventory_kpis(rows: list[dict]) -> dict:
     return {
-        "stock_value_eur": round(sum(r["stock_value_eur"] for r in rows), 2),
+        "stock_value_chf": round(sum(r["stock_value_chf"] for r in rows), 2),
         "parts_below_reorder_point": sum(
             r["inventory_position"] < r["reorder_point"] for r in rows
         ),
         "parts_at_risk_of_stockout": sum(r["stockout_week"] is not None for r in rows),
         "jobs_waiting_for_parts": sum(r["jobs_waiting"] for r in rows),
-        "on_order_value_eur": round(sum(r["on_order"] * r["unit_cost_eur"] for r in rows), 2),
+        "on_order_value_chf": round(sum(r["on_order"] * r["unit_cost_chf"] for r in rows), 2),
     }
 
 

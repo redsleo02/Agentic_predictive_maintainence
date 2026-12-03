@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, completeJob, dateTime, eur } from "../api";
+import { api, completeJob, dateTime, chf } from "../api";
 import { Loading, Tier, useData } from "../components/common";
 
 export function Jobs() {
@@ -53,7 +53,7 @@ export function Jobs() {
                     {j.needs_customer_approval && <> <span className="tag">blackout: needs customer OK</span></>}
                     <div className="muted small" style={{ maxWidth: 420 }}>{j.reason}</div>
                   </td>
-                  <td className="num">{eur(j.priority_eur)}</td>
+                  <td className="num">{chf(j.priority_chf)}</td>
                   <td>{j.status === "proposed" ? <span className="status serious">not scheduled</span>
                     : j.status === "confirmed" ? <span className="status good">confirmed by customer</span> : j.status}</td>
                   <td>{dateTime(j.scheduled_start)}<div className="muted small">{j.duration_h} h</div></td>

@@ -8,40 +8,40 @@ Closed-loop simulation over **16 weeks** of the simulated fleet (50 compressors,
 
 | | Reactive (repair after breakdown) | Preventive (fixed service intervals) | Predictive (this system) |
 |---|---|---|---|
-| Breakdowns | 23 | 20 | 5 |
-| Breakdowns prevented | 0 | 3 | 18 |
-| Planned visits | 0 | 15 | 29 |
-| … found and fixed the developing fault | 0 | 3 | 18 |
+| Breakdowns | 22 | 22 | 7 |
+| Breakdowns prevented | 0 | 0 | 15 |
+| Planned visits | 0 | 19 | 27 |
+| … found and fixed the developing fault | 0 | 0 | 15 |
 | … a different fault was developing (wrong diagnosis) | 0 | 0 | 2 |
-| … no developing fault (false alarm) | 0 | 12 | 9 |
-| Unplanned downtime (operating hours) | 507 h | 448 h | 82 h |
-| **Availability** (machine uptime) | **99.46 %** | **99.52 %** | **99.91 %** |
-| Planned stops during operation | 0 h | 45 h | 44 h |
-| Technician hours | 67 h | 104 h | 75 h |
-| Lost production: breakdowns | 491,239 € | 410,414 € | 58,185 € |
-| Lost production: planned stops | 0 € | 65,025 € | 45,615 € |
-| Emergency call-outs | 18,400 € | 16,000 € | 4,000 € |
-| Repair labour (overtime rate) | 5,016 € | 4,560 € | 1,710 € |
-| Planned maintenance labour | 0 € | 3,420 € | 4,102 € |
-| Travel | 2,500 € | 4,622 € | 2,928 € |
-| Overtime (planned) | 0 € | 0 € | 164 € |
-| Saturday premiums | 0 € | 0 € | 500 € |
-| Spare parts | 3,590 € | 13,285 € | 4,767 € |
-| **Service cost** (all except lost production) | **29,506 €** | **41,887 €** | **18,170 €** |
-| **Total cost** | **520,744 €** | **517,326 €** | **121,970 €** |
-| Saving vs reactive | – | 3,418 € (1 %) | 398,774 € (77 %) |
-| Saving vs reactive, per year | – | 11,109 € | 1,296,017 € |
+| … no developing fault (false alarm) | 0 | 19 | 10 |
+| Unplanned downtime (operating hours) | 442 h | 442 h | 108 h |
+| **Availability** (machine uptime) | **99.53 %** | **99.53 %** | **99.88 %** |
+| Planned stops during operation | 0 h | 57 h | 47 h |
+| Technician hours | 69 h | 126 h | 80 h |
+| Lost production: breakdowns | 810,048 CHF | 810,048 CHF | 108,788 CHF |
+| Lost production: planned stops | 0 CHF | 83,625 CHF | 78,905 CHF |
+| Emergency call-outs | 17,600 CHF | 17,600 CHF | 5,600 CHF |
+| Repair labour (overtime rate) | 5,358 CHF | 5,358 CHF | 2,280 CHF |
+| Planned maintenance labour | 0 CHF | 4,332 CHF | 4,180 CHF |
+| Travel | 2,464 CHF | 5,611 CHF | 3,646 CHF |
+| Overtime (planned) | 0 CHF | 0 CHF | 18 CHF |
+| Saturday premiums | 0 CHF | 0 CHF | 750 CHF |
+| Spare parts | 4,779 CHF | 16,876 CHF | 5,807 CHF |
+| **Service cost** (all except lost production) | **30,201 CHF** | **49,778 CHF** | **22,282 CHF** |
+| **Total cost** | **840,249 CHF** | **943,450 CHF** | **209,974 CHF** |
+| Saving vs reactive | – | -103,201 CHF (-12 %) | 630,275 CHF (75 %) |
+| Saving vs reactive, per year | – | -335,404 CHF | 2,048,393 CHF |
 
 ## What this means for the KPIs
 
-- **Machine uptime:** availability 99.46 % (reactive) → 99.91 % (predictive); unplanned downtime 507 h → 82 h of customer operating time; 23 → 5 breakdowns.
-- **Service cost (AeroComp):** 29,506 € → 18,170 € (-38 %). Emergency call-outs and overtime repairs are replaced by planned visits, which need more technician hours (67 h → 75 h).
-- **Value for customers:** lost production (breakdowns + planned stops) 491,239 € → 103,800 € in 16 weeks, about 1,259,176 € per year for this fleet.
-- **EBIT (AeroComp):** the service organisation's own cost falls by 38 %, which raises the margin of every service contract. On top, the contract model can capture part of the customer value: uptime guarantees without penalty risk, outcome-based fees or a higher Connected Care price.
-- **Per machine and year** (input for the business case): service cost 1,918 € → 1,181 €, breakdowns 1.50 → 0.33, customers' lost production 31,931 € → 6,747 €.
+- **Machine uptime:** availability 99.53 % (reactive) → 99.88 % (predictive); unplanned downtime 442 h → 108 h of customer operating time; 22 → 7 breakdowns.
+- **Service cost (AeroComp):** 30,201 CHF → 22,282 CHF (-26 %). Emergency call-outs and overtime repairs are replaced by planned visits, which need more technician hours (69 h → 80 h).
+- **Value for customers:** lost production (breakdowns + planned stops) 810,048 CHF → 187,692 CHF in 16 weeks, about 2,022,654 CHF per year for this fleet.
+- **EBIT (AeroComp):** the service organisation's own cost falls by 26 %, which raises the margin of every service contract. On top, the contract model can capture part of the customer value: uptime guarantees without penalty risk, outcome-based fees or a higher Connected Care price.
+- **Per machine and year** (input for the business case): service cost 1,963 CHF → 1,448 CHF, breakdowns 1.43 → 0.46, customers' lost production 52,653 CHF → 12,200 CHF.
 - **Recurring revenue:** not simulated. The uptime difference is the argument for selling and renewing Connected Care subscriptions.
-- **Compared with fixed intervals:** interval service prevented 3 breakdowns with 15 visits; the predictive strategy prevented 18 with 29 visits, because it covers all failure modes and goes where a fault is developing.
-- **Where the predictive strategy loses money:** 11 of 29 visits did not fix a developing fault (2 of them found a different fault developing). Better diagnosis (e.g. a technician checklist for related failure modes, or a higher alarm threshold for 24/7 plants where every stop is expensive) is the main lever left.
+- **Compared with fixed intervals:** interval service prevented 0 breakdowns with 19 visits; the predictive strategy prevented 15 with 27 visits, because it covers all failure modes and goes where a fault is developing.
+- **Where the predictive strategy loses money:** 12 of 27 visits did not fix a developing fault (2 of them found a different fault developing). Better diagnosis (e.g. a technician checklist for related failure modes, or a higher alarm threshold for 24/7 plants where every stop is expensive) is the main lever left.
 
 ## Limitations
 

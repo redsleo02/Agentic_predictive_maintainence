@@ -50,6 +50,11 @@ class CompressorType(enum.StrEnum):
     OIL_FREE_SCREW = "oil_free_screw"
 
 
+class ServiceContract(enum.StrEnum):
+    CONNECTED_CARE = "connected_care"  # customer-owned, monitored, predictive service
+    AIR_AS_A_SERVICE = "air_as_a_service"  # AeroComp-owned, customer pays per year
+
+
 class MachineStatus(enum.StrEnum):
     RUNNING = "running"
     IDLE = "idle"
@@ -111,9 +116,9 @@ class Customer(Base):
     name: Mapped[str] = mapped_column(String(200), unique=True)
     industry: Mapped[str] = mapped_column(String(100))
     contract_tier: Mapped[ContractTier] = mapped_column(_enum(ContractTier))
-    annual_contract_value_eur: Mapped[float] = mapped_column(Float)
+    annual_contract_value_chf: Mapped[float] = mapped_column(Float)
     sla_response_hours: Mapped[int] = mapped_column(Integer)
-    downtime_cost_eur_per_h: Mapped[float] = mapped_column(Float)
+    downtime_cost_chf_per_h: Mapped[float] = mapped_column(Float)
 
     sites: Mapped[list[Site]] = relationship(back_populates="customer")
     blackout_windows: Mapped[list[BlackoutWindow]] = relationship(back_populates="customer")
@@ -168,6 +173,17 @@ class Machine(Base):
     status: Mapped[MachineStatus] = mapped_column(
         _enum(MachineStatus), default=MachineStatus.RUNNING
     )
+    service_contract: Mapped[ServiceContract] = mapped_column(
+        _enum(ServiceContract), default=ServiceContract.CONNECTED_CARE
+    )
+
+    @property
+    def annual_fee_chf(self) -> float:
+        from apm.business_case import AIR_AS_A_SERVICE_FEE, CONNECTED_CARE_FEE
+
+        if self.service_contract == ServiceContract.AIR_AS_A_SERVICE:
+            return AIR_AS_A_SERVICE_FEE
+        return CONNECTED_CARE_FEE
 
     site: Mapped[Site] = relationship(back_populates="machines")
     model: Mapped[MachineModel] = relationship(back_populates="machines")
@@ -226,7 +242,7 @@ class Technician(Base):
     lon: Mapped[float] = mapped_column(Float)
     skills: Mapped[list[str]] = mapped_column(JSON)  # values of Skill
     weekly_hours: Mapped[dict] = mapped_column(JSON)  # same format as UsageSchedule
-    hourly_cost_eur: Mapped[float] = mapped_column(Float)
+    hourly_cost_chf: Mapped[float] = mapped_column(Float)
 
     absences: Mapped[list[TechnicianAbsence]] = relationship(back_populates="technician")
 
@@ -258,7 +274,7 @@ class Part(Base):
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(50), index=True)
     unit: Mapped[str] = mapped_column(String(10), default="pcs")
-    unit_cost_eur: Mapped[float] = mapped_column(Float)
+    unit_cost_chf: Mapped[float] = mapped_column(Float)
     stock_qty: Mapped[int] = mapped_column(Integer)
     safety_stock: Mapped[int] = mapped_column(Integer)
     reorder_point: Mapped[int] = mapped_column(Integer)

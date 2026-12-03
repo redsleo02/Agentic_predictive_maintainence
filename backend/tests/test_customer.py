@@ -179,7 +179,7 @@ def test_blackouts_and_usage(env):
 
 def test_solver_keeps_confirmed_appointments_fixed():
     fixed: PlanningJob = job("FIXED", fixed_tech_id=1, fixed_start=2 * 1440 + 10 * 60,
-                             priority_eur=1.0, waiting_cost_per_min=0.0)  # fmt: skip
+                             priority_chf=1.0, waiting_cost_per_min=0.0)  # fmt: skip
     p = problem([fixed, job("NEW", waiting_cost_per_min=1.0)], [tech()])
     plan = solve(p, 1)
     v = next(x for x in plan.visits if x.job_key == "FIXED")

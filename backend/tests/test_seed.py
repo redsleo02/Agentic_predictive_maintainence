@@ -113,3 +113,15 @@ def test_weekly_operating_hours():
     assert weekly_operating_hours(USAGE_PATTERNS["one_shift"]) == 40
     assert weekly_operating_hours(USAGE_PATTERNS["two_shift_sat"]) == 88
     assert weekly_operating_hours(USAGE_PATTERNS["continuous"]) == 168
+
+
+def test_contract_mix_matches_business_case_year_3(session):
+    from apm import business_case as bc
+    from apm.db.models import ServiceContract
+
+    machines = session.scalars(select(Machine)).all()
+    aaas = [m for m in machines if m.service_contract == ServiceContract.AIR_AS_A_SERVICE]
+    assert len(aaas) == round(50 * bc.AAAS_SHARE_OF_CONNECTED) == 6
+    assert all((REFERENCE_DATE - m.install_date).days <= 3 * 365 for m in aaas)
+    total = sum(c.annual_contract_value_chf for c in session.scalars(select(Customer)))
+    assert total == 44 * bc.CONNECTED_CARE_FEE + 6 * bc.AIR_AS_A_SERVICE_FEE

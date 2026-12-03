@@ -59,7 +59,7 @@ def test_plan_schedule_and_jobs(client):
 
     jobs = client.get("/api/jobs").json()
     assert len(jobs) == r["jobs"]
-    priorities = [j["priority_eur"] for j in jobs]
+    priorities = [j["priority_chf"] for j in jobs]
     assert priorities == sorted(priorities, reverse=True)
     assert client.get("/api/jobs?status=bogus").status_code == 400
 

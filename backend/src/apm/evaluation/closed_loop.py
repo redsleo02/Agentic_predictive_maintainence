@@ -17,7 +17,7 @@ They differ only in what maintenance they do:
 Corrective repairs after a breakdown work the same way in all strategies (contract response
 time + repair time). The ML model is trained once on the history before the evaluation window.
 
-Costs (EUR), identical for all strategies:
+Costs (CHF), identical for all strategies:
 - breakdown: lost production (scheduled operating hours while down x downtime cost/h x
   criticality factor) + emergency call-out + repair labour at overtime rate + travel + parts
 - planned visit: labour + travel (+ overtime and Saturday premiums for the predictive plan)
@@ -53,7 +53,7 @@ from apm.pipeline import build_labels, machine_daily_features
 from apm.simulator import FailureEvent, load_specs, sample_events, schedule_mask, simulate_machine
 from apm.simulator.machine import MachineSpec
 
-TECH_RATE = 76.0  # EUR/h, average technician cost
+TECH_RATE = 76.0  # CHF/h, average technician cost
 PREVENTIVE_DURATION_H = 3.0
 SERVICE_MODES = ("AIR_FILTER_CLOG", "OIL_DEGRADATION", "OIL_SEPARATOR_CLOG", "COOLER_FOULING")
 
@@ -95,8 +95,8 @@ class PlannedVisit:
     start: datetime
     end: datetime
     found_fault: bool
-    labour_eur: float
-    parts_eur: float
+    labour_chf: float
+    parts_chf: float
     other_fault: bool = False  # another failure mode was developing on the machine
 
 
@@ -151,16 +151,16 @@ class FleetSim:
         key = (self.machines[mid].model_id, mode)
         if key not in self._parts_cost:
             parts = required_parts(self.session, self.machines[mid].model, self.modes[mode]) or []
-            self._parts_cost[key] = sum(p.unit_cost_eur * q for p, q in parts)
+            self._parts_cost[key] = sum(p.unit_cost_chf * q for p, q in parts)
         return self._parts_cost[key]
 
-    def round_trip_eur(self, mid: int) -> float:
+    def round_trip_chf(self, mid: int) -> float:
         km = 2 * self.nearest_km[mid]
         return km * KM_COST + travel_minutes(km) / 60 * TECH_RATE
 
     def loss_per_h(self, mid: int) -> float:
         m = self.machines[mid]
-        return m.site.customer.downtime_cost_eur_per_h * CRITICALITY_FACTOR[m.criticality]
+        return m.site.customer.downtime_cost_chf_per_h * CRITICALITY_FACTOR[m.criticality]
 
 
 # --------------------------------------------------------------------------- accounting
@@ -187,9 +187,9 @@ def account(
     weeks = (w1 - w0).days // 7
     r = StrategyResult(name=name, weeks=weeks, weekly_cost=[0.0] * weeks)
 
-    def book(when: datetime, category: str, eur: float) -> None:
-        r.costs[category] += eur
-        r.weekly_cost[min(max((when - w0).days // 7, 0), weeks - 1)] += eur
+    def book(when: datetime, category: str, amount: float) -> None:
+        r.costs[category] += amount
+        r.weekly_cost[min(max((when - w0).days // 7, 0), weeks - 1)] += amount
 
     for mid in fs.machines:
         r.scheduled_h += _scheduled_hours(fs, mid, w0, w1)
@@ -207,7 +207,7 @@ def account(
             book(e.failure, "production_loss_breakdowns", down_h * fs.loss_per_h(mid))
             book(e.failure, "emergency_callouts", EMERGENCY_CALLOUT)
             book(e.failure, "repair_labour", repair_h * TECH_RATE * OVERTIME_FACTOR)
-            book(e.failure, "travel", fs.round_trip_eur(mid))
+            book(e.failure, "travel", fs.round_trip_chf(mid))
             book(e.failure, "parts", fs.parts_cost(mid, e.failure_mode))
     for v in visits:
         if not (w0 <= v.start < w1):
@@ -219,11 +219,11 @@ def account(
         r.planned_stop_h += stop_h
         r.technician_h += (v.end - v.start).total_seconds() / 3600
         book(v.start, "production_loss_planned", stop_h * fs.loss_per_h(v.machine_id))
-        book(v.start, "planned_labour", v.labour_eur)
-        book(v.start, "parts", v.parts_eur)
-    for when, category, eur in extra_costs:
+        book(v.start, "planned_labour", v.labour_chf)
+        book(v.start, "parts", v.parts_chf)
+    for when, category, amount in extra_costs:
         if w0 <= when < w1:
-            book(when, category, eur)
+            book(when, category, amount)
     return r
 
 
@@ -270,7 +270,7 @@ def run_preventive(fs: FleetSim, data: RunData, w0: datetime, w1: datetime) -> S
                         if mode in fs.sample_specs[mid].failure_modes)  # fmt: skip
             visits.append(PlannedVisit(mid, start, end, found,
                                        PREVENTIVE_DURATION_H * TECH_RATE, parts))  # fmt: skip
-            extra.append((start, "travel", fs.round_trip_eur(mid)))
+            extra.append((start, "travel", fs.round_trip_chf(mid)))
     return account("preventive", fs, events, visits, extra, w0, w1)
 
 
@@ -346,7 +346,7 @@ def run_predictive(
                     other = any(not x.prevented and x.onset <= start < x.failure
                                 for x in events[job.machine_id])  # fmt: skip
                 parts = fs.parts_cost(job.machine_id, job.failure_mode) if job.failure_mode else 0.0
-                labour = job.duration / 60 * techs[v.tech_id].hourly_cost_eur
+                labour = job.duration / 60 * techs[v.tech_id].hourly_cost_chf
                 visits.append(
                     PlannedVisit(job.machine_id, start, end, e is not None, labour, parts, other)
                 )

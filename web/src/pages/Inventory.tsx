@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { eur, partsApi, type PartRow } from "../api";
+import { chf, partsApi, type PartRow } from "../api";
 import { StackedColumns } from "../components/charts";
 import { Loading, StatTile, Status, useData } from "../components/common";
 
@@ -38,17 +38,17 @@ export function Inventory() {
       <h1>Spare parts</h1>
       <p className="subtitle">Demand forecast from planned jobs, predicted failures and normal wear · reorder policy with 95 % service level · stock mastered in SAP ({sap.data?.system ?? "…"})</p>
       <div className="kpis">
-        <StatTile label="Stock value" value={eur(kpis.stock_value_eur)} />
+        <StatTile label="Stock value" value={chf(kpis.stock_value_chf)} />
         <StatTile label="Parts below reorder point" value={kpis.parts_below_reorder_point} />
         <StatTile label="Stock-out risk (8 weeks)" value={kpis.parts_at_risk_of_stockout} delta="without new orders" />
         <StatTile label="Jobs waiting for parts" value={kpis.jobs_waiting_for_parts} />
-        <StatTile label="On order" value={eur(kpis.on_order_value_eur)} />
+        <StatTile label="On order" value={chf(kpis.on_order_value_chf)} />
       </div>
       <div className="row" style={{ marginBottom: 16 }}>
         <button className="primary" disabled={!!busy} onClick={() => run("plan", async () => {
           const r = await partsApi.plan();
           const auto = r.created.filter((o) => o.auto_approved).length;
-          return r.created.length ? `${r.created.length} orders created: ${auto} auto-approved (< 500 EUR), ${r.created.length - auto} waiting for approval.` : "Nothing to order.";
+          return r.created.length ? `${r.created.length} orders created: ${auto} auto-approved (< 500 CHF), ${r.created.length - auto} waiting for approval.` : "Nothing to order.";
         })}>{busy === "plan" ? "Planning…" : "Run parts planning"}</button>
         <button disabled={!!busy} onClick={() => run("sync", async () => {
           const r = await partsApi.sync(0);
@@ -94,7 +94,7 @@ export function Inventory() {
         {sel && (
           <div className="card" style={{ position: "sticky", top: 16, alignSelf: "start" }}>
             <h2>{sel.sku}</h2>
-            <p className="muted small">{sel.name} · {sel.supplier} · lead time {sel.lead_time_days} d · {eur(sel.unit_cost_eur)} per {sel.unit}</p>
+            <p className="muted small">{sel.name} · {sel.supplier} · lead time {sel.lead_time_days} d · {chf(sel.unit_cost_chf)} per {sel.unit}</p>
             <h2 style={{ marginTop: 12 }}>Forecast demand per week</h2>
             <StackedColumns label={`Weekly demand for ${sel.sku}`} labels={wk} series={[
               { name: "planned jobs", values: sel.forecast.committed },
@@ -121,7 +121,7 @@ export function Inventory() {
                   <td>{o.purchase_order_id}</td>
                   <td>{o.sku}</td>
                   <td className="num">{o.quantity}</td>
-                  <td className="num">{eur(o.value_eur)}</td>
+                  <td className="num">{chf(o.value_chf)}</td>
                   <td>{o.status}{o.auto_approved ? <div className="muted small">auto-approved</div> : null}</td>
                   <td>{o.sap_reference ?? "–"}</td>
                   <td>{o.created_by}</td>
@@ -132,7 +132,7 @@ export function Inventory() {
             </tbody>
           </table>
         )}
-        <p className="muted small">Orders below 500 EUR are approved automatically; larger ones wait in “Agent &amp; approvals”. Approved orders become purchase requisitions in SAP with the next sync.</p>
+        <p className="muted small">Orders below 500 CHF are approved automatically; larger ones wait in “Agent &amp; approvals”. Approved orders become purchase requisitions in SAP with the next sync.</p>
       </div>
     </>
   );

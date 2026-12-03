@@ -170,7 +170,7 @@ def build_problem(
         for a in t.absences:
             absent |= _days_overlapping(a.start, a.end, plan_start, horizon_days)
         techs.append(Technician(t.id, t.name, t.lat, t.lon, frozenset(t.skills),
-                                t.hourly_cost_eur, frozenset(absent)))  # fmt: skip
+                                t.hourly_cost_chf, frozenset(absent)))  # fmt: skip
 
     modes = {fm.code: fm for fm in session.scalars(select(FailureMode))}
     blackouts = session.scalars(select(BlackoutWindow)).all()
@@ -193,7 +193,7 @@ def build_problem(
         c = m.site.customer
         crit = CRITICALITY_FACTOR[m.criticality]
         tier = TIER_WEIGHT[c.contract_tier.value]
-        loss_per_min = c.downtime_cost_eur_per_h * crit / 60
+        loss_per_min = c.downtime_cost_chf_per_h * crit / 60
         blocked, hard = set(), set()
         for b in blackouts:
             applies = (
@@ -215,7 +215,7 @@ def build_problem(
             priority = tier * impact
             rul = 0.0
             who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
-            reason = f"Machine down: losing ~{loss_per_min * 60:,.0f} EUR/h ({who})."
+            reason = f"Machine down: losing ~{loss_per_min * 60:,.0f} CHF/h ({who})."
         else:
             fm = modes[ha.failure_mode]
             duration = int(fm.repair_duration_h * 60)
@@ -230,7 +230,7 @@ def build_problem(
             who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
             reason = (
                 f"{fm.name}: P(failure) {ha.p_fail_7d:.0%} in 7 d, {ha.p_fail_30d:.0%} in 30 d; "
-                f"a breakdown would cost ~{impact:,.0f} EUR ({who})."
+                f"a breakdown would cost ~{impact:,.0f} CHF ({who})."
             )
         code_red = m.criticality == 3 and (down or ha.p_fail_7d >= 0.6)
         deadline = None
@@ -244,7 +244,7 @@ def build_problem(
             failure_mode=fm.code if fm else None, skill=skill, duration=duration,
             parts=parts, earliest_day=0, deadline_day=deadline, blocked_days=frozenset(blocked),
             production=production, p_fail_7d=ha.p_fail_7d, p_fail_30d=ha.p_fail_30d,
-            rul_days=rul, impact_eur=impact, priority_eur=priority,
+            rul_days=rul, impact_chf=impact, priority_chf=priority,
             waiting_cost_per_min=waiting, production_loss_per_min=loss_per_min,
             is_code_red=code_red, machine_down=down, reason=reason,
             hard_blocked_days=frozenset(hard),
@@ -252,7 +252,7 @@ def build_problem(
 
     reserve_parts(session, jobs)
     jobs += [_fixed_job(session, j, plan_start, horizon_days, modes) for j in confirmed]
-    jobs.sort(key=lambda j: -j.priority_eur)
+    jobs.sort(key=lambda j: -j.priority_chf)
     return Problem(plan_start, horizon_days, jobs, techs,
                    build_shifts(techs, plan_start, horizon_days))  # fmt: skip
 
@@ -282,9 +282,9 @@ def _fixed_job(session, row: MaintenanceJob, plan_start, days, modes) -> Plannin
         duration=int(round(row.estimated_duration_h * 60)), parts=[], earliest_day=0,
         deadline_day=None, blocked_days=frozenset(),
         production=production_intervals(m.usage_schedule.weekly_hours, plan_start, days),
-        p_fail_7d=0.0, p_fail_30d=0.0, rul_days=None, impact_eur=0.0,
-        priority_eur=row.priority_score, waiting_cost_per_min=0.0,
-        production_loss_per_min=c.downtime_cost_eur_per_h
+        p_fail_7d=0.0, p_fail_30d=0.0, rul_days=None, impact_chf=0.0,
+        priority_chf=row.priority_score, waiting_cost_per_min=0.0,
+        production_loss_per_min=c.downtime_cost_chf_per_h
         * CRITICALITY_FACTOR[m.criticality] / 60,
         is_code_red=row.is_code_red, machine_down=m.status == MachineStatus.DOWN,
         reason="Confirmed by the customer.", fixed_tech_id=row.technician_id,
@@ -295,7 +295,7 @@ def _fixed_job(session, row: MaintenanceJob, plan_start, days, modes) -> Plannin
 def reserve_parts(session: Session, jobs: list[PlanningJob]) -> None:
     """Reserve stock in priority order. Jobs without stock wait for the part's lead time."""
     stock = {p.id: p.stock_qty for p in session.scalars(select(Part))}
-    for job in sorted(jobs, key=lambda j: -j.priority_eur):
+    for job in sorted(jobs, key=lambda j: -j.priority_chf):
         for part_id, sku, qty in job.parts:
             if stock[part_id] >= qty:
                 stock[part_id] -= qty

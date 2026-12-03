@@ -76,11 +76,11 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
-- Breakdowns 23 → 5, availability 99.46 % → 99.91 %.
-- AeroComp's service cost −38 % (fewer emergency call-outs and overtime repairs), customers'
-  lost production −79 %: the value a Connected Care contract can capture.
-- Per machine and year: service cost ≈ 1,180 € vs a Connected Care price of 4,000 CHF
-  (business case, `AeroComp_Business_Case_v2.xlsx`).
+- Breakdowns 22 → 7, availability 99.53 % → 99.88 %.
+- AeroComp's service cost −26 % (fewer emergency call-outs and overtime repairs), customers'
+  lost production −77 %: the value a Connected Care contract can capture.
+- Per machine and year: service cost ≈ 1,450 CHF vs a Connected Care price of 4,000 CHF
+  (business case, `AeroComp_Business_Case_v3.xlsx`).
 - Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
 
 ## If something goes wrong

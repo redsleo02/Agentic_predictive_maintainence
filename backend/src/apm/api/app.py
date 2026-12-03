@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from apm import business_case as bc
 from apm.agents.tools import (
     ToolContext,
     ToolError,
@@ -46,6 +47,7 @@ from apm.db.models import (
     Part,
     PlanRun,
     PurchaseOrder,
+    ServiceContract,
     SimulationRun,
     Technician,
 )
@@ -92,7 +94,7 @@ def create_app(
         jobs = s.scalars(select(MaintenanceJob)).all()
         affected = {m.site.customer_id for m in down + at_risk}
         value_at_risk = sum(
-            c.annual_contract_value_eur for c in s.scalars(select(Customer)) if c.id in affected
+            c.annual_contract_value_chf for c in s.scalars(select(Customer)) if c.id in affected
         )
         last_plan = s.scalars(select(PlanRun).order_by(PlanRun.id.desc())).first()
         bands = {"good (≥ 80)": 0, "watch (50-80)": 0, "poor (< 50)": 0}
@@ -113,7 +115,17 @@ def create_app(
                 "confirmed": sum(j.status == JobStatus.CONFIRMED for j in jobs),
                 "code_red": sum(j.is_code_red for j in jobs),
             },
-            "contract_value_at_risk_eur": value_at_risk,
+            "contract_value_at_risk_chf": value_at_risk,
+            "contracts": {
+                "connected_care": sum(
+                    m.service_contract == ServiceContract.CONNECTED_CARE for m in machines),
+                "air_as_a_service": sum(
+                    m.service_contract == ServiceContract.AIR_AS_A_SERVICE for m in machines),
+                "annual_value_chf": sum(m.annual_fee_chf for m in machines),
+                "fee_connected_care_chf": bc.CONNECTED_CARE_FEE,
+                "fee_air_as_a_service_chf": bc.AIR_AS_A_SERVICE_FEE,
+            },
+            "business_case": {"year": bc.YEAR, "source": bc.SOURCE, **bc.YEAR_3},
             "plan": None if last_plan is None else {
                 "created_at": last_plan.created_at.isoformat(),
                 "plan_start": last_plan.plan_start.isoformat(),
@@ -140,6 +152,7 @@ def create_app(
                 "customer": c.name, "customer_id": c.id, "contract_tier": c.contract_tier.value,
                 "city": m.site.city, "lat": m.site.lat, "lon": m.site.lon,
                 "criticality": m.criticality, "status": m.status.value,
+                "service_contract": m.service_contract.value, "annual_fee_chf": m.annual_fee_chf,
                 "usage_pattern": m.usage_schedule.pattern,
                 "health": ha.health_score if ha else None,
                 "p_fail_7d": _r(ha.p_failure_7d, 3) if ha else None,
@@ -191,10 +204,12 @@ def create_app(
             out.append({
                 "customer_id": c.id, "name": c.name, "industry": c.industry,
                 "contract_tier": c.contract_tier.value,
-                "annual_contract_value_eur": c.annual_contract_value_eur,
+                "annual_contract_value_chf": c.annual_contract_value_chf,
                 "sla_response_hours": c.sla_response_hours,
-                "downtime_cost_eur_per_h": c.downtime_cost_eur_per_h,
+                "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
                 "machines": len(ms),
+                "machines_aaas": sum(m.service_contract == ServiceContract.AIR_AS_A_SERVICE
+                                     for m in ms),
                 "machines_down": sum(m.status == MachineStatus.DOWN for m in ms),
                 "machines_at_risk": sum(
                     1 for m in ms if m.id in assessments
@@ -253,8 +268,8 @@ def create_app(
     def replan(s: Session = Depends(db)) -> dict:
         problem, plan, opt, naive = plan_week(s, _now(s), 6, 5)
         return {"jobs": len(problem.jobs), "scheduled": len(plan.visits),
-                "total_cost_eur": round(opt.total_cost),
-                "naive_total_cost_eur": round(naive.total_cost)}  # fmt: skip
+                "total_cost_chf": round(opt.total_cost),
+                "naive_total_cost_chf": round(naive.total_cost)}  # fmt: skip
 
     # ------------------------------------------------------------------ parts & inbox
 
@@ -267,8 +282,8 @@ def create_app(
         return {"kpis": inventory_kpis(rows), "weeks": weeks, "parts": rows}
 
     @app.post("/api/parts/plan")
-    def parts_plan(auto_approve_below_eur: float = 500.0, s: Session = Depends(db)) -> dict:
-        orders = plan_orders(s, _now(s), auto_approve_below_eur, created_by="planner")
+    def parts_plan(auto_approve_below_chf: float = 500.0, s: Session = Depends(db)) -> dict:
+        orders = plan_orders(s, _now(s), auto_approve_below_chf, created_by="planner")
         return {"created": [_po_dict(s, po) for po in orders]}
 
     @app.get("/api/purchase-orders")
@@ -300,7 +315,7 @@ def create_app(
             p = s.get(Part, po.part_id)
             orders.append({
                 "purchase_order_id": po.id, "sku": p.sku, "name": p.name,
-                "quantity": po.quantity, "value_eur": round(po.quantity * p.unit_cost_eur, 2),
+                "quantity": po.quantity, "value_chf": round(po.quantity * p.unit_cost_chf, 2),
                 "supplier": p.supplier, "reason": po.reason,
                 "expected_delivery": str(po.expected_delivery) if po.expected_delivery else None,
             })  # fmt: skip
@@ -449,7 +464,7 @@ def _telemetry(path: str) -> pd.DataFrame:
 def _po_dict(s: Session, po: PurchaseOrder) -> dict:
     p = s.get(Part, po.part_id)
     return {"purchase_order_id": po.id, "sku": p.sku, "name": p.name, "quantity": po.quantity,
-            "value_eur": round(po.quantity * p.unit_cost_eur, 2), "status": po.status.value,
+            "value_chf": round(po.quantity * p.unit_cost_chf, 2), "status": po.status.value,
             "created_by": po.created_by, "auto_approved": po.auto_approved,
             "sap_reference": po.sap_reference, "reason": po.reason,
             "created_at": po.created_at.isoformat(),

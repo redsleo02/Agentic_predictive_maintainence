@@ -64,13 +64,13 @@ def test_plan_orders_is_idempotent_and_respects_approval_limit(session):
     for p in session.scalars(select(Part)):
         p.stock_qty = 0  # force orders
     session.flush()
-    first = plan_orders(session, NOW, auto_approve_below_eur=0)
+    first = plan_orders(session, NOW, auto_approve_below_chf=0)
     assert first and all(po.status == OrderStatus.PROPOSED for po in first)
     assert plan_orders(session, NOW) == []  # open orders count as inventory
     for po in first:
         session.delete(po)
     session.flush()
-    auto = plan_orders(session, NOW, auto_approve_below_eur=1e9)
+    auto = plan_orders(session, NOW, auto_approve_below_chf=1e9)
     assert auto and all(po.status == OrderStatus.APPROVED and po.auto_approved for po in auto)
     assert all(po.expected_delivery > NOW.date() for po in auto)
 
@@ -124,8 +124,8 @@ def test_parts_api(pipeline_engine, tmp_path):
     client.post("/api/plan")
     data = client.get("/api/parts").json()
     assert len(data["parts"]) == 33 and len(data["weeks"]) == WEEKS
-    assert {"stock_value_eur", "parts_below_reorder_point"} <= set(data["kpis"])
-    created = client.post("/api/parts/plan?auto_approve_below_eur=1000000").json()["created"]
+    assert {"stock_value_chf", "parts_below_reorder_point"} <= set(data["kpis"])
+    created = client.post("/api/parts/plan?auto_approve_below_chf=1000000").json()["created"]
     sync = client.post("/api/sap/sync?advance_days=30").json()
     assert len(sync["pushed"]) == len(created)
     assert len(sync["received"]) == len(created)  # all lead times are below 30 days

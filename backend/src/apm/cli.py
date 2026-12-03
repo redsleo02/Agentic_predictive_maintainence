@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> None:
     pt_sub = pt.add_subparsers(dest="parts_command", required=True)
     pt_sub.add_parser("report", help="Forecast and reorder figures per part")
     pp = pt_sub.add_parser("plan", help="Create purchase orders for parts below reorder point")
-    pp.add_argument("--auto-approve-below", type=float, default=500.0, help="EUR; 0 = never")
+    pp.add_argument("--auto-approve-below", type=float, default=500.0, help="CHF; 0 = never")
     sp = sub.add_parser("sap", help="Mock SAP integration")
     sp_sub = sp.add_subparsers(dest="sap_command", required=True)
     sync_p = sp_sub.add_parser("sync", help="Push approved orders, receive deliveries, pull stock")
@@ -254,7 +254,7 @@ def _cmd_plan(engine, args) -> None:
     for i, j in enumerate(problem.jobs, 1):
         flags = " CODE RED" if j.is_code_red else ""
         flags += f" | parts missing: {', '.join(j.shortages)}" if j.shortages else ""
-        print(f"{i:>3}. {j.key:<28} {j.priority_eur:>10,.0f} EUR  {j.customer}{flags}")
+        print(f"{i:>3}. {j.key:<28} {j.priority_chf:>10,.0f} CHF  {j.customer}{flags}")
     print("\nOptimized schedule:")
     for v in optimized.visits:
         j = jobs[v.job_key]
@@ -275,18 +275,18 @@ def _cmd_plan(engine, args) -> None:
     print(f"\n{'KPI':<40}{'optimized':>14}{'naive':>14}")
     rows = [
         ("Jobs scheduled", lambda s: f"{s.jobs_scheduled}/{s.jobs_total}"),
-        ("Priority served (EUR share)", lambda s: f"{s.priority_served:.0%}"),
+        ("Priority served (CHF share)", lambda s: f"{s.priority_served:.0%}"),
         ("Code Red scheduled", lambda s: f"{s.code_red_scheduled}/{s.code_red_total}"),
         ("Code Red: hours from Monday 00:00", lambda s: _num(s.code_red_hours_to_start)),
         ("Done before predicted failure", lambda s: _pct(s.before_predicted_failure)),
         ("Predictive jobs in idle windows", lambda s: _pct(s.in_idle_window)),
         ("Production stop for maintenance (h)", lambda s: f"{s.production_stop_h:.1f}"),
         ("Travel (km)", lambda s: f"{s.travel_km:,.0f}"),
-        ("Service cost: travel+overtime+Sat (EUR)", lambda s: f"{s.service_cost:,.0f}"),
-        ("Production loss (EUR)", lambda s: f"{s.production_loss:,.0f}"),
-        ("Risk cost of waiting (EUR)", lambda s: f"{s.waiting_risk_cost:,.0f}"),
-        ("Risk cost of unscheduled jobs (EUR)", lambda s: f"{s.unscheduled_risk_cost:,.0f}"),
-        ("Total expected cost (EUR)", lambda s: f"{s.total_cost:,.0f}"),
+        ("Service cost: travel+overtime+Sat (CHF)", lambda s: f"{s.service_cost:,.0f}"),
+        ("Production loss (CHF)", lambda s: f"{s.production_loss:,.0f}"),
+        ("Risk cost of waiting (CHF)", lambda s: f"{s.waiting_risk_cost:,.0f}"),
+        ("Risk cost of unscheduled jobs (CHF)", lambda s: f"{s.unscheduled_risk_cost:,.0f}"),
+        ("Total expected cost (CHF)", lambda s: f"{s.total_cost:,.0f}"),
     ]
     for label, fn in rows:
         print(f"{label:<40}{fn(a):>14}{fn(b):>14}")

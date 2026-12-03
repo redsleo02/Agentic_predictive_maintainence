@@ -124,16 +124,16 @@ def benchmark_markdown(results: list[WeekResult]) -> str:
     row("Production stop for maintenance (h)", lambda p: f"{total(p, 'production_stop_h'):,.1f}")
     row("Travel (km)", lambda p: f"{total(p, 'travel_km'):,.0f}")
     row(
-        "Service cost: travel + overtime + Saturday (EUR)",
+        "Service cost: travel + overtime + Saturday (CHF)",
         lambda p: f"{sum(r.scores[p].service_cost for r in results):,.0f}",
     )
-    row("Production loss from maintenance (EUR)", lambda p: f"{total(p, 'production_loss'):,.0f}")
-    row("Risk cost of waiting (EUR)", lambda p: f"{total(p, 'waiting_risk_cost'):,.0f}")
+    row("Production loss from maintenance (CHF)", lambda p: f"{total(p, 'production_loss'):,.0f}")
+    row("Risk cost of waiting (CHF)", lambda p: f"{total(p, 'waiting_risk_cost'):,.0f}")
     row(
-        "Risk cost of unscheduled jobs (EUR)", lambda p: f"{total(p, 'unscheduled_risk_cost'):,.0f}"
+        "Risk cost of unscheduled jobs (CHF)", lambda p: f"{total(p, 'unscheduled_risk_cost'):,.0f}"
     )
     row(
-        "**Total expected cost (EUR)**",
+        "**Total expected cost (CHF)**",
         lambda p: f"**{sum(r.scores[p].total_cost for r in results):,.0f}**",
     )
     breakdowns = sum(r.failures_in_week for r in results)

@@ -88,6 +88,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
   with most change near the end; symptom strength varies per event.
 - Failure rates scale with running hours and machine age; calibrated to about 1.5 breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
 - After a breakdown the machine is down for SLA response time + repair time.
+- The demo is set in **year 3 of the business case** (`apm/business_case.py`): of the 50 sample machines, 44 are on Connected Care (CHF 4,000 / year) and 6 on Air-as-a-Service (CHF 11,000 / year, machines at most 3 years old), the same 12.7 % AaaS share as the year-3 connected fleet (270 of 2,125). All amounts are in CHF.
 - Sensor data includes noise, day-to-day variation, spikes and dropouts; stopped machines report no values.
 
 ## Prediction (Phase 2)
@@ -107,7 +108,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 
 1. **Jobs** come from the health assessments: every machine that is down (corrective job)
    or at risk (predictive job with skill, parts and duration from the failure mode).
-2. **Priority in EUR** = risk × cost of a breakdown (downtime cost × criticality ×
+2. **Priority in CHF** = risk × cost of a breakdown (downtime cost × criticality ×
    (SLA response + repair time) + call-out) × contract weight (basic 1.0, standard 1.2,
    premium 1.5).
 3. **Weekly plan** with OR-Tools: every technician-day is a route from home and back.
@@ -201,7 +202,7 @@ delivery is not implemented.
 
 ```bash
 uv run apm parts report               # forecast and reorder figures per part
-uv run apm parts plan                 # create orders (< 500 EUR auto-approved)
+uv run apm parts plan                 # create orders (< 500 CHF auto-approved)
 uv run apm sap sync                   # push approved orders, receive deliveries, pull stock
 uv run apm sap sync --advance-days 14 # demo: let deliveries due in 14 days arrive
 ```
@@ -215,7 +216,7 @@ uv run apm sap sync --advance-days 14 # demo: let deliveries due in 14 days arri
    over the lead time + safety stock, order up to demand over lead time + 1 week + safety
    stock. The "order by" date is when projected stock would fall below the safety stock,
    minus the lead time.
-3. **Orders**: below 500 EUR approved automatically, larger ones wait in *Agent &
+3. **Orders**: below 500 CHF approved automatically, larger ones wait in *Agent &
    approvals*. The agent can run the same planning (`plan_parts_orders`).
 4. **SAP**: a mock SAP (`APM_SAP_MOCK_PATH`, default `data/sap_mock.json`) masters stock,
    turns approved orders into purchase requisitions, delivers them on the due date and books
@@ -242,10 +243,10 @@ assessment sees the repair). Full results and limitations:
 
 | 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
 |---|---|---|---|
-| Breakdowns | 23 | 20 | **5** |
-| Availability | 99.46 % | 99.52 % | **99.91 %** |
-| AeroComp service cost | 29.5 k€ | 41.9 k€ | **18.2 k€** |
-| Total incl. customers' lost production | 521 k€ | 517 k€ | **122 k€** |
+| Breakdowns | 22 | 22 | **7** |
+| Availability | 99.53 % | 99.53 % | **99.88 %** |
+| AeroComp service cost | 30.2k CHF | 49.8k CHF | **22.3k CHF** |
+| Total incl. customers' lost production | 840k CHF | 943k CHF | **210k CHF** |
 
 Synthetic data, one seed: the simulator and the features share the same assumptions, so
 real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes

@@ -37,7 +37,7 @@ def job(key="J1", pattern="two_shift", loc=BREMEN, **kw) -> PlanningJob:
         kind="predictive", failure_mode="AIR_FILTER_CLOG", skill="basic_service", duration=60,
         parts=[], earliest_day=0, deadline_day=None, blocked_days=frozenset(),
         production=production_intervals(USAGE_PATTERNS[pattern], MONDAY, 6),
-        p_fail_7d=0.2, p_fail_30d=0.9, rul_days=14.0, impact_eur=20_000, priority_eur=10_000,
+        p_fail_7d=0.2, p_fail_30d=0.9, rul_days=14.0, impact_chf=20_000, priority_chf=10_000,
         waiting_cost_per_min=10_000 / (14 * DAY), production_loss_per_min=2_000 / 60 * 0.5,
         is_code_red=False, machine_down=False, reason="test",
     )  # fmt: skip
@@ -67,7 +67,7 @@ def test_optimizer_uses_idle_window_when_cheaper():
 
 def test_urgent_job_is_done_early_even_during_production():
     # Very high waiting cost: better to stop production on Monday than to wait.
-    p = problem([job(pattern="two_shift", waiting_cost_per_min=50.0, priority_eur=1e6)])
+    p = problem([job(pattern="two_shift", waiting_cost_per_min=50.0, priority_chf=1e6)])
     v = only_visit(solve(p, 1))
     assert v.day == 0
 
@@ -113,8 +113,8 @@ def test_unschedulable_job_is_reported():
 def test_higher_priority_goes_first_with_limited_capacity():
     long = dict(duration=7 * 60, pattern="continuous")
     jobs = [
-        job("LOW", priority_eur=1_000, waiting_cost_per_min=0.5, **long),
-        job("HIGH", priority_eur=100_000, waiting_cost_per_min=20.0, **long),
+        job("LOW", priority_chf=1_000, waiting_cost_per_min=0.5, **long),
+        job("HIGH", priority_chf=100_000, waiting_cost_per_min=20.0, **long),
     ]
     plan = solve(problem(jobs), 1)
     days = {v.job_key: v.day for v in plan.visits}
@@ -143,7 +143,7 @@ def test_build_solve_store(session, pipeline):
     p = build_problem(session, datetime(2026, 12, 7), 6, p30_threshold=0.3)
     assert p.jobs, "expected at-risk machines"
     assert all(j.duration > 0 for j in p.jobs)
-    assert [j.priority_eur for j in p.jobs] == sorted((j.priority_eur for j in p.jobs),
+    assert [j.priority_chf for j in p.jobs] == sorted((j.priority_chf for j in p.jobs),
                                                       reverse=True)  # fmt: skip
     plan = solve(p, 1)
     rows = store_plan(session, p, plan)

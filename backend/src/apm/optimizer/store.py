@@ -88,7 +88,7 @@ def _fill(row: MaintenanceJob, job: PlanningJob, fm_id, problem: Problem, plan: 
     row.job_type = (JobType.EMERGENCY if job.is_code_red else
                     JobType.CORRECTIVE if job.machine_down else JobType.PREDICTIVE)  # fmt: skip
     row.status = JobStatus.SCHEDULED if v else JobStatus.PROPOSED
-    row.priority_score = round(job.priority_eur, 2)
+    row.priority_score = round(job.priority_chf, 2)
     row.is_code_red = job.is_code_red
     row.required_skill = Skill(job.skill) if job.skill else Skill.BASIC_SERVICE
     row.estimated_duration_h = job.duration / 60

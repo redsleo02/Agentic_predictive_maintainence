@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { customerApi, PATTERN_LABELS, pct, type CustomerNotification } from "../../api";
-import { Loading, StatTile, Status, useData } from "../../components/common";
+import { chf, customerApi, PATTERN_LABELS, pct, type CustomerNotification } from "../../api";
+import { Contract, Loading, StatTile, Status, useData } from "../../components/common";
 import { CustomerCalendarPage } from "./CustomerCalendar";
 
 const fmt = (iso: string) =>
@@ -12,7 +12,8 @@ export function CustomerPicker() {
   const { data, error } = useData(() => customerApi.directory());
   return (
     <div style={{ maxWidth: 560, margin: "60px auto", padding: "0 16px" }}>
-      <h1>AeroComp Connected Care</h1>
+      <img className="brand-logo large" src="/brand/aerocomp-logo.png" alt="AeroComp AG" />
+      <h1>Connected Care</h1>
       <p className="subtitle">Customer portal · demo login: choose your company</p>
       {!data ? <Loading error={error} /> : (
         <div className="card">
@@ -35,8 +36,8 @@ export function CustomerPortal() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand">AeroComp Connected Care</div>
-        <div className="brand-sub">{overview.data?.customer.name ?? "Customer portal"}</div>
+        <img className="brand-logo" src="/brand/aerocomp-logo.png" alt="AeroComp AG" />
+        <div className="brand-sub">Connected Care · {overview.data?.customer.name ?? "customer portal"}</div>
         <nav className="nav">
           <NavLink to={`/customer/${cid}`} end>My machines</NavLink>
           <NavLink to={`/customer/${cid}/calendar`}>Calendar &amp; availability</NavLink>
@@ -84,13 +85,14 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
         <h2>Machines</h2>
         <table>
           <thead>
-            <tr><th>Machine</th><th>Site</th><th>Status</th><th>Finding</th><th>Next service visit</th><th className="num">Availability (30 d)</th><th>Operating hours</th></tr>
+            <tr><th>Machine</th><th>Site</th><th>Contract</th><th>Status</th><th>Finding</th><th>Next service visit</th><th className="num">Availability (30 d)</th><th>Operating hours</th></tr>
           </thead>
           <tbody>
             {data.machines.map((m) => (
               <tr key={m.machine_id}>
                 <td>#{m.machine_id} {m.model}<div className="muted small">Serial {m.serial}</div></td>
                 <td>{m.site}</td>
+                <td><Contract contract={m.service_contract} /><div className="muted small">{chf(m.annual_fee_chf)} / year</div></td>
                 <td><Status kind={m.state_kind}>{m.state}</Status>{m.health != null && <div className="muted small">health score {Math.round(m.health)}</div>}</td>
                 <td>{m.issue ?? "–"}</td>
                 <td>{m.next_visit ? <>{fmt(m.next_visit.start)}<div className="muted small">{m.next_visit.status === "confirmed" ? "confirmed" : "proposed"}</div></> : "–"}</td>

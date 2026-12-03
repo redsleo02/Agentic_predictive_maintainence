@@ -33,7 +33,7 @@ class PlanScore:
     production_loss: float
     waiting_risk_cost: float
     unscheduled_risk_cost: float
-    priority_served: float  # share of total priority (EUR) that got a slot
+    priority_served: float  # share of total priority (CHF) that got a slot
 
     @property
     def service_cost(self) -> float:
@@ -95,7 +95,7 @@ def score_plan(problem: Problem, plan: Plan) -> PlanScore:
             if j.deadline_day is not None:
                 deadlines += 1
     planned = {v.job_key for v in plan.visits}
-    total_priority = sum(j.priority_eur for j in problem.jobs) or 1.0
+    total_priority = sum(j.priority_chf for j in problem.jobs) or 1.0
     return PlanScore(
         name=plan.name,
         jobs_total=len(problem.jobs),
@@ -113,6 +113,6 @@ def score_plan(problem: Problem, plan: Plan) -> PlanScore:
         production_loss=loss,
         waiting_risk_cost=waiting,
         # Same as the solver's skip penalty: expected loss of not handling the job.
-        unscheduled_risk_cost=sum(jobs[k].priority_eur for k in plan.unscheduled if k in jobs),
-        priority_served=sum(jobs[k].priority_eur for k in planned) / total_priority,
+        unscheduled_risk_cost=sum(jobs[k].priority_chf for k in plan.unscheduled if k in jobs),
+        priority_served=sum(jobs[k].priority_chf for k in planned) / total_priority,
     )

@@ -23,8 +23,8 @@ COST_ROWS = [
 ]
 
 
-def _eur(v: float) -> str:
-    return f"{v:,.0f} €"
+def _chf(v: float) -> str:
+    return f"{v:,.0f} CHF"
 
 
 def _saving_pct(base: StrategyResult, r: StrategyResult) -> float:
@@ -75,19 +75,19 @@ def strategy_markdown(
     row("Technician hours", lambda r: f"{r.technician_h:,.0f} h")
     for key, label in COST_ROWS:
         if any(r.costs.get(key) for r in results):
-            row(label, lambda r, key=key: _eur(r.costs.get(key, 0.0)))
-    row("**Service cost** (all except lost production)", lambda r: f"**{_eur(r.service_cost)}**")
-    row("**Total cost**", lambda r: f"**{_eur(r.total_cost)}**")
+            row(label, lambda r, key=key: _chf(r.costs.get(key, 0.0)))
+    row("**Service cost** (all except lost production)", lambda r: f"**{_chf(r.service_cost)}**")
+    row("**Total cost**", lambda r: f"**{_chf(r.total_cost)}**")
     row(
         "Saving vs reactive",
         lambda r: (
             "–"
             if r is base
-            else f"{_eur(base.total_cost - r.total_cost)} ({_saving_pct(base, r):.0f} %)"
+            else f"{_chf(base.total_cost - r.total_cost)} ({_saving_pct(base, r):.0f} %)"
         ),
     )
     row("Saving vs reactive, per year", lambda r: "–" if r is base else
-        _eur((base.total_cost - r.total_cost) * year))  # fmt: skip
+        _chf((base.total_cost - r.total_cost) * year))  # fmt: skip
 
     pred, prev = by.get("predictive"), by.get("preventive")
     lines += ["", "## What this means for the KPIs", ""]
@@ -104,13 +104,13 @@ def strategy_markdown(
             f"{100 * pred.availability:.2f} % (predictive); unplanned downtime "
             f"{base.unplanned_downtime_h:,.0f} h → {pred.unplanned_downtime_h:,.0f} h of "
             f"customer operating time; {base.breakdowns} → {pred.breakdowns} breakdowns.",
-            f"- **Service cost (AeroComp):** {_eur(base.service_cost)} → "
-            f"{_eur(pred.service_cost)} ({svc_change:+.0f} %). Emergency call-outs and overtime "
+            f"- **Service cost (AeroComp):** {_chf(base.service_cost)} → "
+            f"{_chf(pred.service_cost)} ({svc_change:+.0f} %). Emergency call-outs and overtime "
             "repairs are replaced by planned visits, which need more technician hours "
             f"({base.technician_h:,.0f} h → {pred.technician_h:,.0f} h).",
             f"- **Value for customers:** lost production (breakdowns + planned stops) "
-            f"{_eur(cust_base)} → {_eur(cust_pred)} in {weeks} weeks, about "
-            f"{_eur((cust_base - cust_pred) * year)} per year for this fleet.",
+            f"{_chf(cust_base)} → {_chf(cust_pred)} in {weeks} weeks, about "
+            f"{_chf((cust_base - cust_pred) * year)} per year for this fleet.",
             (
                 f"- **EBIT (AeroComp):** the service organisation's own cost falls by "
                 f"{-svc_change:.0f} %, which raises the margin of every service contract. "
@@ -122,12 +122,12 @@ def strategy_markdown(
             "guarantees without penalty risk, outcome-based fees or a higher Connected Care "
             "price.",
             f"- **Per machine and year** (input for the business case): service cost "
-            f"{_eur(base.service_cost / n_machines * year)} → "
-            f"{_eur(pred.service_cost / n_machines * year)}, breakdowns "
+            f"{_chf(base.service_cost / n_machines * year)} → "
+            f"{_chf(pred.service_cost / n_machines * year)}, breakdowns "
             f"{base.breakdowns / n_machines * year:.2f} → "
             f"{pred.breakdowns / n_machines * year:.2f}, "
-            f"customers' lost production {_eur(cust_base / n_machines * year)} → "
-            f"{_eur(cust_pred / n_machines * year)}.",
+            f"customers' lost production {_chf(cust_base / n_machines * year)} → "
+            f"{_chf(cust_pred / n_machines * year)}.",
             "- **Recurring revenue:** not simulated. The uptime difference is the argument for "
             "selling and renewing Connected Care subscriptions.",
         ]
@@ -200,10 +200,10 @@ def strategy_chart(results: list[StrategyResult], path: Path | str) -> bool:
         if ends[k][1] - ends[k - 1][1] < gap:
             ends[k][1] = ends[k - 1][1] + gap
     for value, label_y, x in ends:
-        ax.annotate(f"{value:,.0f}k €", (x, value), xytext=(x + 0.35, label_y),
+        ax.annotate(f"{value:,.0f}k CHF", (x, value), xytext=(x + 0.35, label_y),
                     textcoords="data", va="center", color=text, fontsize=9)  # fmt: skip
     ax.set_xlabel("Week of the evaluation", color=text2)
-    ax.set_ylabel("Cumulative cost (thousand €)", color=text2)
+    ax.set_ylabel("Cumulative cost (thousand CHF)", color=text2)
     ax.grid(axis="y", color=grid, lw=0.8)
     ax.set_axisbelow(True)
     for side in ("top", "right"):

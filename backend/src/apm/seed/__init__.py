@@ -12,6 +12,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
 
+from apm import business_case as bc
 from apm.db.models import (
     BlackoutWindow,
     ContractTier,
@@ -21,6 +22,7 @@ from apm.db.models import (
     Machine,
     MachineModel,
     Part,
+    ServiceContract,
     Site,
     Technician,
     TechnicianAbsence,
@@ -87,16 +89,17 @@ def seed_database(session: Session, reference_date: date, rng_seed: int = 42) ->
     n_sites = n_machines = 0
     customers: dict[str, Customer] = {}
     for idx, c in enumerate(fleet.CUSTOMERS, start=1):
-        sla_h, value_per_machine = fleet.TIER_TERMS[c["tier"]]
+        sla_h, _ = fleet.TIER_TERMS[c["tier"]]
+        n_aaas = c.get("aaas", 0)
         customer = Customer(
             name=c["name"],
             industry=c["industry"],
             contract_tier=ContractTier(c["tier"]),
-            annual_contract_value_eur=round(
-                c["machines"] * value_per_machine * rng.uniform(0.9, 1.2), -2
-            ),
+            # Business case prices: Connected Care per customer-owned machine, AaaS fee per unit
+            annual_contract_value_chf=(c["machines"] - n_aaas) * bc.CONNECTED_CARE_FEE
+            + n_aaas * bc.AIR_AS_A_SERVICE_FEE,
             sla_response_hours=sla_h,
-            downtime_cost_eur_per_h=c["downtime_cost"],
+            downtime_cost_chf_per_h=c["downtime_cost"],
         )
         customers[customer.name] = customer
         session.add(customer)
@@ -113,7 +116,9 @@ def seed_database(session: Session, reference_date: date, rng_seed: int = 42) ->
         model_codes = list(c["models"])
         weights = list(c["models"].values())
         for m in range(c["machines"]):
-            age_days = rng.randint(180, 8 * 365)
+            aaas = m >= c["machines"] - n_aaas
+            # AaaS units were placed in business-case years 1-3, so they are young
+            age_days = rng.randint(60, 3 * 365) if aaas else rng.randint(180, 8 * 365)
             n_machines += 1
             machine = Machine(
                 serial=f"AC{idx:02d}{m + 1:03d}-{rng.randint(1000, 9999)}",
@@ -123,6 +128,9 @@ def seed_database(session: Session, reference_date: date, rng_seed: int = 42) ->
                 running_hours=round(age_days / 365 * annual_h * rng.uniform(0.6, 0.9)),
                 # first machine per customer is always production-critical
                 criticality=3 if m == 0 else rng.choice([1, 2, 2, 3]),
+                service_contract=ServiceContract.AIR_AS_A_SERVICE
+                if aaas
+                else ServiceContract.CONNECTED_CARE,
             )
             machine.usage_schedule = UsageSchedule(pattern=c["pattern"], weekly_hours=weekly)
             session.add(machine)
@@ -133,7 +141,7 @@ def seed_database(session: Session, reference_date: date, rng_seed: int = 42) ->
         _, lat, lon = fleet.CITIES[t["city"]]
         tech = Technician(name=t["name"], home_base_city=t["city"], lat=lat, lon=lon,
                           skills=t["skills"], weekly_hours=fleet.TECHNICIAN_HOURS,
-                          hourly_cost_eur=t["cost"])  # fmt: skip
+                          hourly_cost_chf=t["cost"])  # fmt: skip
         technicians[tech.name] = tech
         session.add(tech)
 

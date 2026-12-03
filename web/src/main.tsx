@@ -29,8 +29,8 @@ function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand">AeroComp</div>
-        <div className="brand-sub">Connected Care · internal</div>
+        <img className="brand-logo" src="/brand/aerocomp-logo.png" alt="AeroComp AG" />
+        <div className="brand-sub">Connected Care · service portal</div>
         <nav className="nav">
           <NavLink to="/" end>Overview</NavLink>
           <NavLink to="/fleet">Fleet &amp; customers</NavLink>

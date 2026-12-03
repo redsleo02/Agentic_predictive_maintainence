@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, eur, type AgentRun } from "../api";
+import { api, chf, type AgentRun } from "../api";
 import { Loading, useData } from "../components/common";
 
 export function Inbox({ onChange }: { onChange: () => void }) {
@@ -107,7 +107,7 @@ export function Inbox({ onChange }: { onChange: () => void }) {
             {inbox.data.purchase_orders.length === 0 && <p className="muted">No orders waiting.</p>}
             {inbox.data.purchase_orders.map((p) => (
               <div key={p.purchase_order_id} style={{ borderTop: "1px solid var(--grid)", padding: "12px 0" }}>
-                <div className="card-head"><strong>{p.quantity}× {p.name}</strong><span>{eur(p.value_eur)}</span></div>
+                <div className="card-head"><strong>{p.quantity}× {p.name}</strong><span>{chf(p.value_chf)}</span></div>
                 <div className="small muted">{p.sku} · {p.supplier} · delivery {p.expected_delivery ?? "–"}</div>
                 <p>{p.reason}</p>
                 <div className="row">
