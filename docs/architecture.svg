@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><marker id="ea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8796"/></marker><marker id="eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker><marker id="sa" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8796"/></marker><marker id="sb" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker></defs>
+<rect width="1920" height="1080" fill="#f9f9f9"/>
+<text x="40" y="64" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="700" fill="#191919" text-anchor="start">AeroComp Connected Care: how the solution works</text>
+<text x="40" y="100" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#5b6472" text-anchor="start">From compressor sensor data to a confirmed maintenance visit, coordinated by an AI agent with humans in control</text>
+<text x="40" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#191919" text-anchor="start">1  Data</text>
+<text x="40" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">what goes in</text>
+<text x="427" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#191919" text-anchor="start">2  Understand</text>
+<text x="427" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">machine learning</text>
+<text x="814" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#191919" text-anchor="start">3  Decide</text>
+<text x="814" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">optimisation</text>
+<text x="1201" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#257de0" text-anchor="start">4  Coordinate</text>
+<text x="1201" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">agentic AI (Claude)</text>
+<text x="1588" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#191919" text-anchor="start">5  Act</text>
+<text x="1588" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">people &amp; systems</text>
+<g transform="translate(0,30)">
+<rect x="40" y="210" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="60" y="246" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Compressor sensors</text>
+<text x="60" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">13 signals, hourly:</text>
+<text x="60" y="301" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">pressure, temperatures,</text>
+<text x="60" y="326" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">vibration, current, filter ΔP</text>
+<rect x="273" y="226" width="45" height="24" rx="12" fill="#f1f3f6"/>
+<text x="295.5" y="243" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#5b6472" text-anchor="middle">IoT</text>
+<rect x="40" y="370" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="60" y="406" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Master data</text>
+<text x="60" y="436" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Machines and their customers,</text>
+<text x="60" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">contracts and SLAs, technicians</text>
+<text x="60" y="486" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">and skills, spare parts</text>
+<rect x="40" y="530" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="60" y="566" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Customer inputs</text>
+<text x="60" y="596" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Operating hours, blocked</text>
+<text x="60" y="621" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">periods, answers to proposed</text>
+<text x="60" y="646" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">service slots</text>
+<rect x="40" y="690" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="60" y="726" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">SAP ERP</text>
+<text x="60" y="756" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Stock levels, purchase</text>
+<text x="60" y="781" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">requisitions, deliveries,</text>
+<text x="60" y="806" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">goods issues</text>
+<rect x="264" y="706" width="54" height="24" rx="12" fill="#f1f3f6"/>
+<text x="291.0" y="723" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#5b6472" text-anchor="middle">mock</text>
+<rect x="427" y="210" width="292" height="300" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="447" y="246" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Data processing</text>
+<text x="447" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Adaptive baseline per machine:</text>
+<text x="447" y="301" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">what is normal given load,</text>
+<text x="447" y="326" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">temperature and season</text>
+<text x="447" y="351" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start"></text>
+<text x="447" y="376" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Deviations in σ, 7-day trends,</text>
+<text x="447" y="401" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">fault state</text>
+<rect x="427" y="530" width="292" height="300" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="447" y="566" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Health prediction</text>
+<text x="447" y="596" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Gradient boosting model</text>
+<text x="447" y="621" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">(rule-based baseline for</text>
+<text x="447" y="646" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">comparison)</text>
+<text x="447" y="671" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start"></text>
+<text x="447" y="696" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">P(failure in 7 / 30 days),</text>
+<text x="447" y="721" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">failure mode, remaining</text>
+<text x="447" y="746" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">useful life, explanation</text>
+<rect x="814" y="210" width="292" height="300" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="834" y="246" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Priority &amp; scheduling</text>
+<text x="834" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Priority = failure risk ×</text>
+<text x="834" y="301" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">breakdown cost × contract value</text>
+<text x="834" y="326" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start"></text>
+<text x="834" y="351" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">OR-Tools route optimisation:</text>
+<text x="834" y="376" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">skills, travel, machine idle</text>
+<text x="834" y="401" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">windows, blocked periods,</text>
+<text x="834" y="426" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">parts, confirmed visits</text>
+<rect x="814" y="530" width="292" height="300" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="834" y="566" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Spare parts planning</text>
+<text x="834" y="596" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Weekly demand forecast:</text>
+<text x="834" y="621" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">planned jobs, predicted</text>
+<text x="834" y="646" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">failures, normal wear</text>
+<text x="834" y="671" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start"></text>
+<text x="834" y="696" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Reorder policy, 95 % service</text>
+<text x="834" y="721" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">level, just-in-time orders</text>
+<rect x="1201" y="210" width="292" height="620" rx="14" fill="#eef5fd" stroke="#257de0" stroke-width="2"/>
+<text x="1221" y="248" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#257de0" text-anchor="start">Maintenance agent</text>
+<text x="1221" y="274" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#5b6472" text-anchor="start">Claude, tool-use loop</text>
+<text x="1221" y="310" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" fill="#191919" text-anchor="start">Tasks</text>
+<text x="1221" y="336" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">• Prepare the weekly plan</text>
+<text x="1221" y="360" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">• Handle events (sick technician,</text>
+<text x="1221" y="384" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">   customer reschedule)</text>
+<text x="1221" y="408" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">• Answer dispatcher questions</text>
+<text x="1221" y="450" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" fill="#191919" text-anchor="start">Tools it calls</text>
+<rect x="1221" y="468" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1283" y="488" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">fleet overview</text>
+<rect x="1353" y="468" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1415" y="488" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">machine details</text>
+<rect x="1221" y="508" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1283" y="528" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">run planner</text>
+<rect x="1353" y="508" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1415" y="528" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">plan parts orders</text>
+<rect x="1221" y="548" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1283" y="568" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">record events</text>
+<rect x="1353" y="548" width="124" height="30" rx="15" fill="#ffffff" stroke="#257de0" stroke-width="1"/>
+<text x="1415" y="568" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#257de0" text-anchor="middle">draft messages</text>
+<text x="1221" y="622" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#5b6472" text-anchor="start">Every tool call logged</text>
+<rect x="1221" y="646" width="252" height="92" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+<text x="1237" y="674" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#191919" text-anchor="start">Human in the loop</text>
+<text x="1237" y="700" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">Orders and customer messages</text>
+<text x="1237" y="722" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">are proposals until approved</text>
+<text x="1221" y="776" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Output: briefing for the</text>
+<text x="1221" y="800" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">dispatcher, drafts, orders</text>
+<rect x="1588" y="210" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="1608" y="246" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Dispatcher</text>
+<text x="1608" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Internal portal: KPIs, jobs,</text>
+<text x="1608" y="301" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">schedule, approvals inbox</text>
+<rect x="1588" y="370" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="1608" y="406" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Customer</text>
+<text x="1608" y="436" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Customer portal: machine</text>
+<text x="1608" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">health, calendar, accept or</text>
+<text x="1608" y="486" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">reschedule proposed slots</text>
+<rect x="1588" y="530" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="1608" y="566" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Technicians</text>
+<text x="1608" y="596" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Planned routes and visits</text>
+<text x="1608" y="621" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">instead of emergency</text>
+<text x="1608" y="646" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">call-outs</text>
+<rect x="1588" y="690" width="292" height="140" rx="12" fill="#ffffff" stroke="#d5dae1" stroke-width="1.5"/>
+<text x="1608" y="726" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#191919" text-anchor="start">Management</text>
+<text x="1608" y="756" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">KPIs: uptime, service cost,</text>
+<text x="1608" y="781" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">recurring revenue, EBIT</text>
+<path d="M332,280 L423,280" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)"/>
+<path d="M573.0,510 L573.0,526" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)"/>
+<path d="M719,680 C769,680 764,380 810,380" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)"/>
+<path d="M719,700 L810,700" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)"/>
+<path d="M332,440 L376,440 M332,600 L376,600" fill="none" stroke="#7d8796" stroke-width="2"/>
+<path d="M376,600 L376,188 L874,188 L874,206" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)"/>
+<rect x="377.29999999999995" y="177" width="391.40000000000003" height="22" rx="4" fill="#f9f9f9"/>
+<text x="573.0" y="193" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#5b6472" text-anchor="middle">contracts, skills, operating hours, blocked periods</text>
+<path d="M186.0,830 L186.0,872 L960.0,872 L960.0,834" fill="none" stroke="#7d8796" stroke-width="2" marker-end="url(#ea)" marker-start="url(#sa)"/>
+<rect x="466.1" y="861" width="213.8" height="22" rx="4" fill="#f9f9f9"/>
+<text x="573.0" y="877" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#5b6472" text-anchor="middle">stock in · requisitions out</text>
+<path d="M1110,360 L1197,360" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#eb)" marker-start="url(#sb)"/>
+<path d="M1110,680 L1197,680" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#eb)" marker-start="url(#sb)"/>
+<rect x="1128.0" y="336" width="51.0" height="22" rx="4" fill="#f9f9f9"/>
+<text x="1153.5" y="352" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#257de0" text-anchor="middle">tools</text>
+<rect x="1128.0" y="656" width="51.0" height="22" rx="4" fill="#f9f9f9"/>
+<text x="1153.5" y="672" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#257de0" text-anchor="middle">tools</text>
+<path d="M1497,280 L1584,280" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#eb)" marker-start="url(#sb)"/>
+<rect x="1500.2" y="256" width="80.60000000000001" height="22" rx="4" fill="#f9f9f9"/>
+<text x="1540.5" y="272" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#257de0" text-anchor="middle">approvals</text>
+<path d="M1497,440 L1584,440" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#eb)"/>
+<rect x="1503.9" y="416" width="73.2" height="22" rx="4" fill="#f9f9f9"/>
+<text x="1540.5" y="432" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#257de0" text-anchor="middle">messages</text>
+<path d="M1497,600 L1584,600" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#eb)"/>
+<rect x="1511.3" y="576" width="58.400000000000006" height="22" rx="4" fill="#f9f9f9"/>
+<text x="1540.5" y="592" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#257de0" text-anchor="middle">visits</text>
+<path d="M1880,600 L1902,600 L1902,935 L18,935 L18,280 L36,280" fill="none" stroke="#7d8796" stroke-width="2.5" marker-end="url(#ea)"/>
+<rect x="557.0999999999999" y="924" width="805.8000000000001" height="22" rx="4" fill="#f9f9f9"/>
+<text x="960.0" y="940" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="500" fill="#191919" text-anchor="middle">Closed loop: customer answers trigger re-planning · repairs change the sensor data the model sees next week</text>
+</g>
+<text x="40" y="1058" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">Prototype stack: Python · FastAPI · SQLite / PostgreSQL · scikit-learn · OR-Tools · Claude API (tool use) · React + TypeScript · mock SAP adapter · synthetic fleet simulator</text>
+</svg>

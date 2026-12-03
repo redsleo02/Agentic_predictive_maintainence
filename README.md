@@ -8,6 +8,15 @@ spare parts on hand.
 - Product spec: [docs/product-spec.md](docs/product-spec.md)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
 
+## Architecture
+
+![Architecture](docs/img-architecture.png)
+
+Data (sensors, master data, customer inputs, SAP) → understand (per-machine baseline, ML
+health prediction) → decide (priority and OR-Tools scheduling, spare parts planning) →
+coordinate (Claude agent calling these as tools, humans approve) → act (dispatcher,
+customer, technicians, management). Editable source: [docs/architecture.svg](docs/architecture.svg).
+
 ## Repository layout
 
 ```
