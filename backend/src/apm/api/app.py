@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Engine, select
@@ -406,7 +406,25 @@ def create_app(
             f = web_dist / path
             return FileResponse(f if path and f.is_file() else web_dist / "index.html")
 
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def frontend_missing() -> HTMLResponse:
+            return HTMLResponse(MISSING_FRONTEND_HTML.format(path=web_dist), status_code=503)
+
     return app
+
+
+MISSING_FRONTEND_HTML = """<!doctype html><html><body style="font-family:sans-serif;max-width:640px;
+margin:60px auto;line-height:1.5"><h1>The portal is not built yet</h1>
+<p>The API is running (see <a href="/docs">/docs</a> or <a href="/api/summary">/api/summary</a>),
+but the web frontend was not found at <code>{path}</code>.</p>
+<p>Build it once, then restart <code>apm serve</code>:</p>
+<pre>cd web
+npm install
+npm run build</pre>
+<p>For development with hot reload use <code>npm run dev</code> in <code>web/</code> instead
+(http://localhost:5173).</p></body></html>"""
 
 
 # --------------------------------------------------------------------------- helpers

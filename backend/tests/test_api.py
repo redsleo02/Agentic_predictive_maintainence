@@ -110,3 +110,10 @@ def test_agent_endpoint_validation(client):
     assert client.post("/api/agent/dance").status_code == 404
     assert client.post("/api/agent/ask", json={"text": " "}).status_code == 400
     assert client.get("/api/agent/runs").json() == []
+
+
+def test_root_explains_missing_frontend(pipeline_engine, tmp_path):
+    client = TestClient(create_app(pipeline_engine, web_dist=tmp_path / "no-dist",
+                                   erp=MockSapAdapter(tmp_path / "sap.json")))  # fmt: skip
+    r = client.get("/")
+    assert r.status_code == 503 and "npm run build" in r.text
