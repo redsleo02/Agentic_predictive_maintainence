@@ -182,6 +182,7 @@ def strategy_chart(results: list[StrategyResult], path: Path | str) -> bool:
         return False
     text, text2, grid = "#191919", "#666666", "#e7e7e7"
     fig, ax = plt.subplots(figsize=(9, 4.6), dpi=200)
+    ends = []
     for r in results:
         cum, total = [0.0], 0.0
         for w in r.weekly_cost:
@@ -190,8 +191,17 @@ def strategy_chart(results: list[StrategyResult], path: Path | str) -> bool:
         ax.plot(range(len(cum)), cum, color=COLORS[r.name], lw=2, solid_capstyle="round",
                 label=LABELS[r.name])  # fmt: skip
         ax.plot(len(cum) - 1, cum[-1], "o", color=COLORS[r.name], ms=6, mec="white", mew=2)
-        ax.annotate(f"{cum[-1]:,.0f}k €", (len(cum) - 1, cum[-1]), xytext=(8, 0),
-                    textcoords="offset points", va="center", color=text, fontsize=9)  # fmt: skip
+        ends.append([cum[-1], cum[-1], len(cum) - 1])
+    # End labels: keep at least ~5 % of the axis apart so close values stay readable.
+    top = max(e[0] for e in ends) or 1.0
+    gap = 0.05 * top
+    ends.sort(key=lambda e: e[0])
+    for k in range(1, len(ends)):
+        if ends[k][1] - ends[k - 1][1] < gap:
+            ends[k][1] = ends[k - 1][1] + gap
+    for value, label_y, x in ends:
+        ax.annotate(f"{value:,.0f}k €", (x, value), xytext=(x + 0.35, label_y),
+                    textcoords="data", va="center", color=text, fontsize=9)  # fmt: skip
     ax.set_xlabel("Week of the evaluation", color=text2)
     ax.set_ylabel("Cumulative cost (thousand €)", color=text2)
     ax.grid(axis="y", color=grid, lw=0.8)
