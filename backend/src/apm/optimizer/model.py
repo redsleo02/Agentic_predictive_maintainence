@@ -13,8 +13,8 @@ Cost assumptions (realistic placeholders for a German field-service organisation
 - Maintenance during production stops production for the repair duration:
   downtime cost/h × criticality factor × duration. Backup compressors soften this
   (criticality 1 = backup machine).
-- Contract tier weights express contract value in the priority
-  (basic 1.0, standard 1.2, premium 1.5).
+- All customers are on Connected Care (one contract, one response time), so the
+  priority is purely economic: risk x cost of a breakdown.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ WORKDAY = (7 * 60, 16 * 60)  # 07:00 - 16:00
 MAX_OVERTIME_END = 19 * 60
 SATURDAY = (7 * 60, 13 * 60)
 CRITICALITY_FACTOR = {1: 0.15, 2: 0.5, 3: 1.0}
-TIER_WEIGHT = {"basic": 1.0, "standard": 1.2, "premium": 1.5}
 
 DAY = 24 * 60
 
@@ -79,7 +78,6 @@ class PlanningJob:
     key: str
     machine_id: int
     customer: str
-    contract_tier: str
     lat: float
     lon: float
     kind: str  # "predictive" | "corrective"
@@ -95,7 +93,7 @@ class PlanningJob:
     p_fail_30d: float
     rul_days: float | None
     impact_chf: float  # cost of a breakdown
-    priority_chf: float  # risk-weighted, contract-weighted impact
+    priority_chf: float  # risk-weighted impact
     waiting_cost_per_min: float
     production_loss_per_min: float  # cost of stopping the machine for maintenance
     is_code_red: bool

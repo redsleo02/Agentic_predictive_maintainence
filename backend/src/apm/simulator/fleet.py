@@ -26,6 +26,10 @@ from apm.simulator.machine import (
     schedule_mask,
     simulate_machine,
 )
+from apm.simulator.profiles import PROFILES
+
+# (machine id, failure mode, days from "now" to the failure, symptom severity)
+ScriptedFault = tuple[int, str, float, float]
 
 
 @dataclass
@@ -72,13 +76,20 @@ def run_fleet(
     freq_minutes: int = 60,
     seed: int = 42,
     out_dir: Path | str = "data",
+    scripted_faults: list[ScriptedFault] | None = None,
 ) -> FleetResult:
     """Simulate telemetry for [reference_date - history_days, reference_date).
 
     Failure events are drawn up to ``reference_date + lookahead_days`` so that the
     fleet contains machines that are degrading "now" and will fail in the future.
     Telemetry is written to Parquet; ground-truth events go to ``simulated_failure``.
+
+    ``scripted_faults`` add developing faults at "now" on top of the random ones (the demo
+    week, see ``apm.seed.fleet.DEMO_WEEK_FAULTS``); random events they overlap are dropped.
     """
+    scripted: dict[int, list[ScriptedFault]] = {}
+    for fault in scripted_faults or []:
+        scripted.setdefault(fault[0], []).append(fault)
     start = reference_date - timedelta(days=history_days)
     lookahead_end = reference_date + timedelta(days=lookahead_days)
     freq = f"{freq_minutes}min"
@@ -92,6 +103,8 @@ def run_fleet(
         rng = np.random.default_rng([seed, spec.machine_id])
         sched_full = schedule_mask(full_index, spec.weekly_hours, spec.usage_pattern)
         events = sample_events(spec, start, lookahead_end, sched_full.sum() * step_h, rng)
+        if spec.machine_id in scripted:
+            events = _add_scripted(spec, events, scripted[spec.machine_id], reference_date)
 
         # Running hours in the DB refer to the reference date; back-calculate the start.
         sched_hist = sched_full[: len(index)]
@@ -126,3 +139,25 @@ def run_fleet(
     session.add(run)
     session.flush()
     return FleetResult(run=run, telemetry=telemetry, events=all_events)
+
+
+def _add_scripted(
+    spec: MachineSpec, events: list[FailureEvent], faults: list[ScriptedFault], now: datetime
+) -> list[FailureEvent]:
+    """Developing faults that fail ``days`` after ``now``, with onset well before ``now`` so the
+    symptoms are visible in the history. Random events that overlap them are dropped."""
+    added = []
+    for _, mode, days, severity in faults:
+        if mode not in spec.failure_modes:
+            raise ValueError(f"Machine {spec.machine_id} cannot have failure mode {mode}")
+        failure = now + timedelta(days=days)
+        onset = failure - timedelta(days=sum(PROFILES[mode].degradation_days) / 2)
+        response_h = spec.sla_response_hours + 12
+        restored = failure + timedelta(hours=response_h + spec.repair_hours.get(mode, 4))
+        added.append(FailureEvent(spec.machine_id, mode, onset, failure, restored,
+                                  severity=severity))  # fmt: skip
+    # Keep random events that end before the scripted fault starts (with a week's margin),
+    # so the machine is healthy apart from the scripted fault.
+    first_onset = min(e.onset for e in added)
+    kept = [e for e in events if e.restored + timedelta(days=7) < first_onset]
+    return sorted(kept + added, key=lambda e: e.failure)

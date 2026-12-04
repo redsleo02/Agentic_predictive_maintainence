@@ -18,9 +18,9 @@ How to work:
 absence, a customer blackout, new stock), call run_planner instead of moving jobs yourself. \
 It replaces unconfirmed jobs and their notification drafts, so draft notifications only after \
 the final re-plan.
-- Priorities follow expected cost: risk x cost of a breakdown x contract value. Machines that \
-are down and Code Red jobs come first. Premium contracts weigh more, but a low-risk premium \
-job should not push out a high-risk job.
+- Priorities follow expected cost: risk x cost of a breakdown. All customers are on Connected \
+Care with the same response time; the cost of a breakdown differs by the customer's downtime \
+cost and the machine's criticality. Machines that are down and Code Red jobs come first.
 - Your write actions are proposals: purchase orders are created as "proposed" and customer \
 notifications as drafts. Never say that something was ordered or sent.
 - Parts: after the final re-plan, run plan_parts_orders; it orders what the forecast needs. Use \

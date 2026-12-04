@@ -98,7 +98,9 @@ def _fmt(dt: datetime | None) -> str | None:
     return dt.strftime("%a %Y-%m-%d %H:%M") if dt else None
 
 
-def _job_dict(session: Session, j: MaintenanceJob) -> dict:
+def _job_dict(session: Session, j: MaintenanceJob, iso: bool = False) -> dict:
+    """``iso``: timestamps as ISO 8601 (for the web API) instead of the agent's readable format."""
+    fmt = (lambda dt: dt.isoformat() if dt else None) if iso else _fmt
     m = session.get(Machine, j.machine_id)
     fm = session.get(FailureMode, j.failure_mode_id) if j.failure_mode_id else None
     tech = session.get(Technician, j.technician_id) if j.technician_id else None
@@ -110,7 +112,6 @@ def _job_dict(session: Session, j: MaintenanceJob) -> dict:
         "job_id": j.id,
         "machine_id": m.id,
         "customer": m.site.customer.name,
-        "contract_tier": m.site.customer.contract_tier.value,
         "site": m.site.city,
         "type": j.job_type.value,
         "status": j.status.value,
@@ -118,9 +119,9 @@ def _job_dict(session: Session, j: MaintenanceJob) -> dict:
         "priority_chf": round(j.priority_score),
         "code_red": j.is_code_red,
         "duration_h": j.estimated_duration_h,
-        "predicted_failure": _fmt(j.due_by),
-        "scheduled_start": _fmt(j.scheduled_start),
-        "scheduled_end": _fmt(j.scheduled_end),
+        "predicted_failure": fmt(j.due_by),
+        "scheduled_start": fmt(j.scheduled_start),
+        "scheduled_end": fmt(j.scheduled_end),
         "technician": tech.name if tech else None,
         "needs_customer_approval": j.needs_customer_approval,
         "parts": parts,
@@ -169,7 +170,7 @@ def get_fleet_overview(ctx: ToolContext) -> dict:
     }
 
 
-def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
+def get_machine_details(ctx: ToolContext, machine_id: int, iso: bool = False) -> dict:
     s = ctx.session
     m = s.get(Machine, machine_id)
     if m is None:
@@ -197,7 +198,7 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
         "customer": {
             "name": c.name,
             "industry": c.industry,
-            "contract_tier": c.contract_tier.value,
+            "contract": "Connected Care",
             "annual_contract_value_chf": c.annual_contract_value_chf,
             "sla_response_hours": c.sla_response_hours,
             "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
@@ -212,15 +213,15 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
             "model": ha.model_version,
         },
         "upcoming_blackouts": blackouts,
-        "jobs": [_job_dict(s, j) for j in jobs],
+        "jobs": [_job_dict(s, j, iso) for j in jobs],
     }  # fmt: skip
 
 
-def list_jobs(ctx: ToolContext, status: str | None) -> dict:
+def list_jobs(ctx: ToolContext, status: str | None, iso: bool = False) -> dict:
     q = select(MaintenanceJob).order_by(MaintenanceJob.priority_score.desc())
     if status:
         q = q.where(MaintenanceJob.status == JobStatus(status))
-    return {"jobs": [_job_dict(ctx.session, j) for j in ctx.session.scalars(q)]}
+    return {"jobs": [_job_dict(ctx.session, j, iso) for j in ctx.session.scalars(q)]}
 
 
 def get_technicians(ctx: ToolContext) -> dict:

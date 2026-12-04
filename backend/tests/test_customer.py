@@ -76,14 +76,16 @@ def test_savings_estimate(env):
         assert v["downtime_h_with"] < v["downtime_h_without"]
         assert v["availability_without"] < v["availability_with"] <= 1
         assert v["lost_production_with_chf"] < v["lost_production_without_chf"]
-        assert v["saving_chf"] > v["fee_chf"]  # Connected Care pays off for every customer
+        # Connected Care pays off for every customer against a basic service contract
+        assert v["saving_chf"] > v["extra_fee_chf"]
+        assert v["return_on_extra_fee"] > 1
         assert len(v["per_machine"]) == n
         for caught in v["caught_early"]:
             assert caught["downtime_h_avoided"] > 0
         total_saving += v["saving_chf"]
     fleet = client.get("/api/summary").json()["customer_value"]
     assert abs(fleet["saving_chf"] - total_saving) < 1_000
-    assert fleet["return_on_fee"] > 1
+    assert fleet["return_on_fee"] > 1  # over the fleet even against the full fee
 
 
 def test_accept_confirms_and_replan_keeps_the_appointment(env):

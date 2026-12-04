@@ -12,7 +12,7 @@ service staff should always be working on the jobs that matter most.
 
 | # | Feature | What it does | Main KPIs |
 |---|---------|--------------|-----------|
-| F1 | **Agentic maintenance optimization** | Ranks and dispatches service technicians by urgency (failure probability × time to failure × impact) and customer contract value / SLA tier | Service cost, Machine uptime, EBIT |
+| F1 | **Agentic maintenance optimization** | Ranks and dispatches service technicians by urgency (failure probability × time to failure × impact) and the customer's cost of downtime (all customers on Connected Care) | Service cost, Machine uptime, EBIT |
 | F2 | **Automatic scheduling in machine downtime** | Puts jobs in windows when the machine is idle anyway (from the customer's usage plan), and respects customer blackout windows | Machine uptime, Customer satisfaction → Recurring revenue |
 | F3 | **Agentic spare parts planning (Nachschubsplanung)** | Forecasts parts demand from predicted jobs, orders just in time, manages inventory, syncs with SAP | Service cost (fewer emergency shipments), EBIT (less tied-up capital), Uptime (no waiting for parts) |
 | F4 | **Customer portal & notifications** | Customers see machine health, KPIs and a maintenance calendar; they confirm or reschedule proposed slots | Recurring revenue (value of the Connected Care contract), Uptime |
@@ -101,7 +101,7 @@ interface so we can swap models.
 ### 4.4 Priority & scheduling optimization
 **Priority score** (first version, tunable):
 `priority = P(failure in horizon) × impact`, where
-`impact = downtime cost of customer × machine criticality × SLA/contract weight (contract value)`.
+`impact = downtime cost of customer × machine criticality × (response time + repair time)`; all customers are on Connected Care, so there is no contract weight.
 Code Red: `P(failure < 72h) > threshold` on a critical machine → override.
 
 **Scheduling** is a vehicle-routing problem with time windows, solved with a
@@ -133,7 +133,7 @@ result, handles exceptions and explains the plan. Constraints:
 
 ### Internal portal
 - **Fleet & customers:** all machines and customers, health per machine, customer details
-  (revenue, contract tier, active machines, locations on a map, customer KPIs)
+  (revenue, Connected Care fees, active machines, locations on a map, customer KPIs)
 - **Jobs:** upcoming jobs ranked by priority (with reasoning), resolved jobs/history
 - **Staff:** technician availability and schedule (calendar / Gantt + map routes)
 - **Inventory:** stock levels (synced from SAP), forecast demand, proposed orders
@@ -151,7 +151,7 @@ result, handles exceptions and explains the plan. Constraints:
 
 | Entity | Key fields |
 |--------|-----------|
-| Customer | id, name, contract tier, contract value, SLA (response time), downtime cost/h, sites |
+| Customer | id, name, Connected Care contract value, response time, downtime cost/h, sites |
 | Site | id, customer, address, geo location |
 | Machine | id, site, model, serial, install date, running hours, criticality |
 | UsageSchedule | machine, weekly operating hours, exceptions |
@@ -170,7 +170,7 @@ result, handles exceptions and explains the plan. Constraints:
 - Maintenance duration per job type? (assume a table per fault type / service level)
 - Where are the technicians and when are they available? (home bases, shift plans, skills)
 - Where are the machines? (customer sites with geo coordinates)
-- Contract structure: tiers, SLA response times, contract value per customer
+- Connected Care response time and actual downtime cost per customer
 - Real failure-mode catalogue + parts list per compressor model (BOM)
 - Supplier lead times, current stock levels, SAP system/version
 

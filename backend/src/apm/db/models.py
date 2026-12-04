@@ -39,12 +39,6 @@ class Base(DeclarativeBase):
 # --------------------------------------------------------------------------- enums
 
 
-class ContractTier(enum.StrEnum):
-    BASIC = "basic"
-    STANDARD = "standard"
-    PREMIUM = "premium"
-
-
 class CompressorType(enum.StrEnum):
     OIL_INJECTED_SCREW = "oil_injected_screw"
     OIL_FREE_SCREW = "oil_free_screw"
@@ -110,7 +104,6 @@ class Customer(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
     industry: Mapped[str] = mapped_column(String(100))
-    contract_tier: Mapped[ContractTier] = mapped_column(_enum(ContractTier))
     annual_contract_value_chf: Mapped[float] = mapped_column(Float)
     sla_response_hours: Mapped[int] = mapped_column(Integer)
     downtime_cost_chf_per_h: Mapped[float] = mapped_column(Float)

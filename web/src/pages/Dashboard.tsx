@@ -51,7 +51,7 @@ export function Dashboard() {
         <div className="value-panel">
           <div><div className="label">Customers' lost production avoided</div><div className="value">{chf(cv.saving_chf)}</div></div>
           <div><div className="label">Connected Care fees ({chf(s.contracts.fee_chf)} / machine)</div><div className="value">{chf(cv.fee_chf)}</div></div>
-          <div><div className="label">Customer return on the fee</div><div className="value">{cv.return_on_fee?.toFixed(1)}×</div></div>
+          <div><div className="label">Customer return on the fee</div><div className="value">{cv.return_on_fee?.toFixed(1)}×</div><div className="muted small">{cv.return_on_extra_fee?.toFixed(1)}× the extra cost over a basic contract</div></div>
           <div><div className="label">Downtime avoided</div><div className="value">{(cv.downtime_h_without - cv.downtime_h_with).toLocaleString("en-GB")} h</div></div>
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>

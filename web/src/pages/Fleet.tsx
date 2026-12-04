@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, chf, pct } from "../api";
 import { MapView, type MapPoint } from "../components/MapView";
-import { HealthStatus, Loading, Tier, healthStatus, useData } from "../components/common";
+import { HealthStatus, Loading, healthStatus, useData } from "../components/common";
 
 const STATUS_COLOR = { critical: "#dc3c3d", serious: "#f18a59", warning: "#fbb315", good: "#0aac23" };
 const RANK = { critical: 0, serious: 1, warning: 2, good: 3 };
@@ -67,14 +67,13 @@ export function Fleet() {
           <h2>Customers</h2>
           <table>
             <thead>
-              <tr><th>Customer</th><th>Tier</th><th className="num">Contract value / yr</th><th className="num">Machines</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
+              <tr><th>Customer</th><th className="num">Connected Care / yr</th><th className="num">Machines</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
             </thead>
             <tbody>
               {customers.map((c) => (
                 <tr key={c.customer_id} className="clickable" onClick={() => setCustomer(customer === c.customer_id ? "all" : c.customer_id)}
                     style={customer === c.customer_id ? { background: "var(--series-1-wash)" } : undefined}>
-                  <td>{c.name}<div className="muted small">{c.industry} · SLA {c.sla_response_hours} h · {chf(c.downtime_cost_chf_per_h)}/h downtime</div></td>
-                  <td><Tier tier={c.contract_tier} /></td>
+                  <td>{c.name}<div className="muted small">{c.industry} · {chf(c.downtime_cost_chf_per_h)}/h downtime</div></td>
                   <td className="num">{chf(c.annual_contract_value_chf)}</td>
                   <td className="num">{c.machines}</td>
                   <td className="num">{c.machines_down || "–"}</td>

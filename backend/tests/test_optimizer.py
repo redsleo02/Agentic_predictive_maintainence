@@ -33,7 +33,7 @@ def tech(id=1, skills=("basic_service",), loc=HAMBURG, absent=()) -> Technician:
 
 def job(key="J1", pattern="two_shift", loc=BREMEN, **kw) -> PlanningJob:
     base = dict(
-        key=key, machine_id=1, customer="C", contract_tier="standard", lat=loc[0], lon=loc[1],
+        key=key, machine_id=1, customer="C", lat=loc[0], lon=loc[1],
         kind="predictive", failure_mode="AIR_FILTER_CLOG", skill="basic_service", duration=60,
         parts=[], earliest_day=0, deadline_day=None, blocked_days=frozenset(),
         production=production_intervals(USAGE_PATTERNS[pattern], MONDAY, 6),

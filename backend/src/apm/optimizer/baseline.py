@@ -2,7 +2,7 @@
 
 What a dispatcher without decision support typically does:
 - Work through the jobs from highest failure risk to lowest (no economics: ignores
-  downtime cost, criticality and contract value).
+  downtime cost and criticality).
 - Send the nearest technician with the right skill, at the next free slot.
 - Regular weekday hours only; respects absences, customer blackouts and part
   availability, but not the machines' production schedules.

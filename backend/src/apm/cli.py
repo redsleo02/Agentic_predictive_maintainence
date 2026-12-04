@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> None:
     sim.add_argument("--freq-minutes", type=int, default=60)
     sim.add_argument("--seed", type=int, default=42)
     sim.add_argument("--out-dir", default="data")
+    sim.add_argument("--no-demo-week", action="store_true",
+                     help="Only random failures, without the scripted demo-week faults")
 
     ev = sub.add_parser("evaluate", help="Back-test analyzers on the latest simulation run")
     ev.add_argument("--train-days", type=int, default=240, help="Days of history for training")
@@ -117,6 +119,7 @@ def main(argv: list[str] | None = None) -> None:
         for field, value in vars(summary).items():
             print(f"  {field:<17} {value}")
     elif args.command == "simulate":
+        from apm.seed.fleet import DEMO_WEEK_FAULTS
         from apm.simulator import run_fleet
 
         ref = datetime.combine(args.reference_date or _this_monday(), datetime.min.time())
@@ -129,6 +132,7 @@ def main(argv: list[str] | None = None) -> None:
                 freq_minutes=args.freq_minutes,
                 seed=args.seed,
                 out_dir=args.out_dir,
+                scripted_faults=None if args.no_demo_week else DEMO_WEEK_FAULTS,
             )
         events = result.events
         past = [e for e in events if e.failure < ref]
@@ -250,7 +254,7 @@ def _cmd_plan(engine, args) -> None:
     jobs = {j.key: j for j in problem.jobs}
     print(f"Planning week from {start:%a %Y-%m-%d}: {len(problem.jobs)} jobs, "
           f"{len(problem.technicians)} technicians\n")  # fmt: skip
-    print("Ranked jobs (priority = risk x breakdown cost x contract weight):")
+    print("Ranked jobs (priority = risk x breakdown cost):")
     for i, j in enumerate(problem.jobs, 1):
         flags = " CODE RED" if j.is_code_red else ""
         flags += f" | parts missing: {', '.join(j.shortages)}" if j.shortages else ""

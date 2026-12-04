@@ -22,7 +22,7 @@ from typing import Literal
 
 EffectKind = Literal["add", "mul", "noise"]
 
-RATE_CALIBRATION = 0.5
+RATE_CALIBRATION = 0.575
 
 
 @dataclass(frozen=True)

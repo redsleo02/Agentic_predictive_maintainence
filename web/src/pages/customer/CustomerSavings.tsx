@@ -15,7 +15,7 @@ function CostComparison({ v }: { v: CustomerValue }) {
   const rows = [
     { name: "Without Connected Care", sub: "lost production", value: v.lost_production_without_chf, color: "var(--axis)" },
     { name: "With Connected Care", sub: "lost production", value: v.lost_production_with_chf, color: "var(--series-1)" },
-    { name: "Connected Care fee", sub: `${chf(v.fee_per_machine_chf)} per machine`, value: v.fee_chf, color: "var(--series-2)" },
+    { name: "Extra cost of Connected Care", sub: `${chf(v.fee_per_machine_chf - v.basic_fee_per_machine_chf)} per machine over a basic contract`, value: v.extra_fee_chf, color: "var(--series-2)" },
   ];
   const max = Math.max(...rows.map((r) => r.value)) || 1;
   return (
@@ -53,9 +53,12 @@ export function CustomerSavings({ cid }: { cid: number }) {
           <div className="big">{chf(v.saving_chf)}</div>
           <div style={{ marginTop: 6 }}>
             in avoided lost production for {data.kpis.machines} machines,{" "}
-            <strong>{v.return_on_fee?.toFixed(1)}× your Connected Care fee</strong>
+            <strong>{v.return_on_extra_fee?.toFixed(1)}× the extra cost over a basic service contract</strong>
           </div>
-          <div className="muted small" style={{ marginTop: 4 }}>Net of the fee: {chf(v.net_saving_chf)} per year</div>
+          <div className="muted small" style={{ marginTop: 4 }}>
+            Connected Care {chf(v.fee_per_machine_chf)} instead of a basic contract at {chf(v.basic_fee_per_machine_chf)} per machine and year.
+            Net saving after the extra cost: {chf(v.net_saving_chf)} per year
+          </div>
         </div>
         <CostComparison v={v} />
       </div>
@@ -99,14 +102,14 @@ export function CustomerSavings({ cid }: { cid: number }) {
         <div className="card table-wrap">
           <h2>Saving per machine and year</h2>
           <table>
-            <thead><tr><th>Machine</th><th className="num">Downtime avoided</th><th className="num">Saving</th><th className="num">Fee</th></tr></thead>
+            <thead><tr><th>Machine</th><th className="num">Downtime avoided</th><th className="num">Saving</th><th className="num">Extra cost</th></tr></thead>
             <tbody>
               {[...v.per_machine].sort((a, b) => b.saving_chf - a.saving_chf).map((m) => (
                 <tr key={m.machine_id}>
                   <td>#{m.machine_id} {m.model}</td>
                   <td className="num">{m.downtime_h_avoided} h</td>
                   <td className="num">{chf(m.saving_chf)}</td>
-                  <td className="num muted">{chf(v.fee_per_machine_chf)}</td>
+                  <td className="num muted">{chf(v.fee_per_machine_chf - v.basic_fee_per_machine_chf)}</td>
                 </tr>
               ))}
             </tbody>

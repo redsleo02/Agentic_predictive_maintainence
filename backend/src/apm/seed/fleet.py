@@ -45,46 +45,43 @@ USAGE_PATTERNS: dict[str, dict[str, list[list[str]]]] = {
     "continuous": _week(_ALL_DAYS, _FULL_DAY),
 }
 
-# tier -> (SLA response hours, legacy value per machine; contract values now come from the
-# Connected Care fee per machine, see apm.connected_care)
-TIER_TERMS = {
-    "basic": (72, 1_500),
-    "standard": (24, 3_000),
-    "premium": (8, 5_500),
-}
-
-# name, industry, tier, usage pattern, downtime cost CHF/h, sites, machines, model weights
+# Every customer is on Connected Care (CHF 4,000 per machine and year, 24 h response time to a
+# breakdown, see apm.connected_care). The mix follows the business case: customer-owned
+# machines at industrial SMEs, mostly one- or two-shift operation, with a few 24/7 plants;
+# lost production per hour of compressor stop around the business case's typical CHF 2,000
+# (Assumptions B33), from CHF 800 (woodworking) to CHF 4,500 (pharma).
+# name, industry, usage pattern, downtime cost CHF/h, sites, machines, model weights
 CUSTOMERS: list[dict] = [
-    dict(name="Brauerei Talblick GmbH", industry="Food & beverage", tier="premium",
-         pattern="three_shift", downtime_cost=2_000, sites=["Ulm"], machines=5,
+    dict(name="Brauerei Talblick GmbH", industry="Food & beverage",
+         pattern="two_shift_sat", downtime_cost=2_000, sites=["Ulm"], machines=5,
          models={"AC-S45": 2, "AC-OF37": 3}),
-    dict(name="Neckar Metallbau AG", industry="Metal fabrication", tier="standard",
-         pattern="two_shift", downtime_cost=1_200, sites=["Heilbronn", "Stuttgart"], machines=6,
+    dict(name="Neckar Metallbau AG", industry="Metal fabrication",
+         pattern="one_shift", downtime_cost=1_500, sites=["Heilbronn", "Stuttgart"], machines=6,
          models={"AC-S22": 2, "AC-S45": 3, "AC-S75V": 1}),
-    dict(name="Rheinpharm Produktion GmbH", industry="Pharmaceuticals", tier="premium",
-         pattern="continuous", downtime_cost=5_000, sites=["Mannheim", "Karlsruhe"], machines=7,
+    dict(name="Rheinpharm Produktion GmbH", industry="Pharmaceuticals",
+         pattern="continuous", downtime_cost=4_500, sites=["Mannheim", "Karlsruhe"], machines=7,
          models={"AC-OF37": 5, "AC-S45": 1}),
-    dict(name="Alpenblick Molkerei eG", industry="Dairy", tier="standard",
+    dict(name="Alpenblick Molkerei eG", industry="Dairy",
          pattern="continuous", downtime_cost=2_500, sites=["Kempten (Allgäu)"], machines=4,
          models={"AC-OF37": 2, "AC-S22": 1}),
-    dict(name="Kunststofftechnik Enz GmbH", industry="Plastics", tier="basic",
-         pattern="two_shift", downtime_cost=900, sites=["Pforzheim"], machines=4,
+    dict(name="Kunststofftechnik Enz GmbH", industry="Plastics",
+         pattern="two_shift", downtime_cost=1_800, sites=["Pforzheim"], machines=4,
          models={"AC-S22": 2, "AC-S45": 2}),
     dict(name="Schwaben Automotive Komponenten GmbH", industry="Automotive supplier",
-         tier="premium", pattern="three_shift", downtime_cost=4_000,
+         pattern="three_shift", downtime_cost=3_500,
          sites=["Stuttgart", "Reutlingen"], machines=8,
          models={"AC-S45": 3, "AC-S75V": 3, "AC-S22": 1}),
-    dict(name="Schwarzwald Holzwerke KG", industry="Woodworking", tier="basic",
-         pattern="one_shift", downtime_cost=500, sites=["Freiburg im Breisgau"], machines=3,
+    dict(name="Schwarzwald Holzwerke KG", industry="Woodworking",
+         pattern="one_shift", downtime_cost=800, sites=["Freiburg im Breisgau"], machines=3,
          models={"AC-S11": 2, "AC-S22": 1}),
-    dict(name="Donau Druckerei GmbH", industry="Printing", tier="standard",
-         pattern="two_shift_sat", downtime_cost=1_000, sites=["Ulm", "Augsburg"], machines=4,
+    dict(name="Donau Druckerei GmbH", industry="Printing",
+         pattern="two_shift_sat", downtime_cost=1_200, sites=["Ulm", "Augsburg"], machines=4,
          models={"AC-S11": 1, "AC-S22": 2}),
-    dict(name="Bodensee Glas & Keramik AG", industry="Glass & ceramics", tier="premium",
+    dict(name="Bodensee Glas & Keramik AG", industry="Glass & ceramics",
          pattern="continuous", downtime_cost=3_500, sites=["Friedrichshafen"], machines=5,
          models={"AC-S75V": 2, "AC-S45": 2}),
-    dict(name="Hohenlohe Textil GmbH", industry="Textiles", tier="basic",
-         pattern="two_shift", downtime_cost=600, sites=["Schwäbisch Hall", "Aalen"],
+    dict(name="Hohenlohe Textil GmbH", industry="Textiles",
+         pattern="one_shift", downtime_cost=1_000, sites=["Schwäbisch Hall", "Aalen"],
          machines=4, models={"AC-S11": 2, "AC-S22": 2}),
 ]  # fmt: skip
 
@@ -115,3 +112,22 @@ BLACKOUT_WINDOWS = [
     ("Donau Druckerei GmbH", None, 5, 3, "Large print order for key account"),
     ("Bodensee Glas & Keramik AG", None, 28, 7, "Furnace campaign start"),
 ]
+
+# Demo week: developing faults at the simulated "now", added on top of the random ones by
+# `apm simulate` (switch off with --no-demo-week). They give the dispatcher a realistic busy
+# week in which the plan matters: a Code Red (critical 24/7 machine that broke down on Sunday),
+# one-shift plants with free afternoons, 24/5 and two-shift plants that are idle on Saturday,
+# 24/7 plants without idle time, refrigeration work for two technicians only, and a technician
+# on training mid-week.
+# (machine id, failure mode, days from "now" to the failure, symptom severity)
+DEMO_WEEK_FAULTS: list[tuple[int, str, float, float]] = [
+    (12, "BEARING_WEAR", -0.3, 1.3),        # Rheinpharm Mannheim, 24/7, critical: down, Code Red
+    (27, "OIL_DEGRADATION", 9, 1.3),        # Schwaben Automotive Stuttgart, 24/5: Saturday
+    (32, "COOLER_FOULING", 9, 1.5),         # Schwaben Automotive Reutlingen, 24/5: Saturday
+    (23, "OIL_SEPARATOR_CLOG", 10, 1.3),    # Kunststofftechnik Enz, two shifts: Saturday
+    (6, "OIL_SEPARATOR_CLOG", 12, 1.2),     # Neckar Metallbau Heilbronn, one shift: afternoon
+    (35, "AIR_FILTER_CLOG", 9, 1.2),        # Schwarzwald Holzwerke, one shift: afternoon
+    (48, "COOLER_FOULING", 13, 1.2),        # Hohenlohe Textil Aalen, one shift: afternoon
+    (43, "DRYER_FAILURE", 6, 1.2),          # Bodensee Glas, 24/7: refrigeration
+    (20, "DRYER_FAILURE", 8, 1.3),          # Alpenblick Molkerei, 24/7: refrigeration
+]  # fmt: skip

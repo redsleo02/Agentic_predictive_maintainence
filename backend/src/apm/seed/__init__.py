@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from apm import connected_care
 from apm.db.models import (
     BlackoutWindow,
-    ContractTier,
     Customer,
     FailureMode,
     FailureModePart,
@@ -88,14 +87,12 @@ def seed_database(session: Session, reference_date: date, rng_seed: int = 42) ->
     n_sites = n_machines = 0
     customers: dict[str, Customer] = {}
     for idx, c in enumerate(fleet.CUSTOMERS, start=1):
-        sla_h, _ = fleet.TIER_TERMS[c["tier"]]
         customer = Customer(
             name=c["name"],
             industry=c["industry"],
-            contract_tier=ContractTier(c["tier"]),
-            # Connected Care fee per machine
+            # every customer is on Connected Care: fee per machine, one response time
             annual_contract_value_chf=c["machines"] * connected_care.CONNECTED_CARE_FEE,
-            sla_response_hours=sla_h,
+            sla_response_hours=connected_care.CONNECTED_CARE_RESPONSE_H,
             downtime_cost_chf_per_h=c["downtime_cost"],
         )
         customers[customer.name] = customer

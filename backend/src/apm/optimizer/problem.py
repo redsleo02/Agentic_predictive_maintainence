@@ -32,7 +32,6 @@ from apm.optimizer.model import (
     MAX_OVERTIME_END,
     SATURDAY,
     SATURDAY_PREMIUM,
-    TIER_WEIGHT,
     WORKDAY,
     PlanningJob,
     Shift,
@@ -192,7 +191,6 @@ def build_problem(
     for m, ha, down in candidates:
         c = m.site.customer
         crit = CRITICALITY_FACTOR[m.criticality]
-        tier = TIER_WEIGHT[c.contract_tier.value]
         loss_per_min = c.downtime_cost_chf_per_h * crit / 60
         blocked, hard = set(), set()
         for b in blackouts:
@@ -210,11 +208,11 @@ def build_problem(
 
         if down:
             fm, duration, skill, parts = None, CORRECTIVE_DURATION_MIN, None, []
-            waiting = tier * loss_per_min
+            waiting = loss_per_min
             impact = loss_per_min * 60 * c.sla_response_hours + EMERGENCY_CALLOUT
-            priority = tier * impact
+            priority = impact
             rul = 0.0
-            who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
+            who = f"{c.name}, criticality {m.criticality}"
             reason = f"Machine down: losing ~{loss_per_min * 60:,.0f} CHF/h ({who})."
         else:
             fm = modes[ha.failure_mode]
@@ -224,10 +222,10 @@ def build_problem(
             impact = loss_per_min * 60 * (c.sla_response_hours + fm.repair_duration_h)
             impact += EMERGENCY_CALLOUT
             risk = 0.6 * ha.p_fail_7d + 0.4 * ha.p_fail_30d
-            priority = tier * impact * risk
+            priority = impact * risk
             rul = ha.rul_days
             waiting = priority / max((rul or 30) * DAY, DAY)
-            who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
+            who = f"{c.name}, criticality {m.criticality}"
             reason = (
                 f"{fm.name}: P(failure) {ha.p_fail_7d:.0%} in 7 d, {ha.p_fail_30d:.0%} in 30 d; "
                 f"a breakdown would cost ~{impact:,.0f} CHF ({who})."
@@ -238,7 +236,7 @@ def build_problem(
             deadline = max(0, math.floor(rul) - 1)
         jobs.append(PlanningJob(
             key=f"M{m.id}-{fm.code if fm else 'CORRECTIVE'}",
-            machine_id=m.id, customer=c.name, contract_tier=c.contract_tier.value,
+            machine_id=m.id, customer=c.name,
             lat=m.site.lat, lon=m.site.lon,
             kind="corrective" if down else "predictive",
             failure_mode=fm.code if fm else None, skill=skill, duration=duration,
@@ -277,7 +275,7 @@ def _fixed_job(session, row: MaintenanceJob, plan_start, days, modes) -> Plannin
     start = int((row.scheduled_start - plan_start).total_seconds() // 60)
     return PlanningJob(
         key=f"CONFIRMED-{row.id}", machine_id=m.id, customer=c.name,
-        contract_tier=c.contract_tier.value, lat=m.site.lat, lon=m.site.lon,
+        lat=m.site.lat, lon=m.site.lon,
         kind="confirmed", failure_mode=fm.code if fm else None, skill=None,
         duration=int(round(row.estimated_duration_h * 60)), parts=[], earliest_day=0,
         deadline_day=None, blocked_days=frozenset(),

@@ -14,6 +14,14 @@ from __future__ import annotations
 from apm.optimizer.model import CRITICALITY_FACTOR
 
 CONNECTED_CARE_FEE = 4_000  # per machine and year: monitoring, predictive service, parts
+# The alternative for the customer (business case, Customer view): a basic service contract,
+# reactive service only (Assumptions B5). Connected Care costs this much more per machine.
+BASIC_CONTRACT_FEE = 2_500
+EXTRA_FEE_OVER_BASIC = CONNECTED_CARE_FEE - BASIC_CONTRACT_FEE
+# Response time to a breakdown under Connected Care (one contract for every customer)
+CONNECTED_CARE_RESPONSE_H = 24
+# Business case (Assumptions B33): typical lost production per hour of compressor stop
+TYPICAL_DOWNTIME_COST_PER_H = 2_000
 
 # Closed-loop evaluation, per machine and year
 BREAKDOWNS_PER_YEAR_WITHOUT = 1.43

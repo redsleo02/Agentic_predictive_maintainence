@@ -43,7 +43,7 @@ prioritized schedule → dashboard), then add depth to each module.
 - [ ] Spike: OpenTSLM for natural-language explanations
 
 ### Phase 3: Priority & scheduling optimizer ✅
-- [x] Priority in CHF: risk × breakdown cost (downtime cost × criticality × SLA + repair time) × contract weight
+- [x] Priority in CHF: risk × breakdown cost (downtime cost × criticality × (response + repair time)); one Connected Care contract for all customers
 - [x] Job generator: assessment → job (skill, parts, duration, predicted failure date); corrective jobs for machines that are down
 - [x] Parts reserved by priority; missing parts delay the earliest date by the lead time
 - [x] OR-Tools routing over technician shifts (Mon–Sat): skills, travel, absences, blackouts, overtime, Saturday premium
@@ -101,4 +101,4 @@ prioritized schedule → dashboard), then add depth to each module.
 5. One customer page: machine health + calendar with accept/reschedule
 
 ## Open decisions
-1. **Real data:** AeroComp model range, failure catalogue / BOM, contract tiers, technician base data (seed data is placeholder)
+1. **Real data:** AeroComp model range, failure catalogue / BOM, Connected Care terms, technician base data (seed data is placeholder)

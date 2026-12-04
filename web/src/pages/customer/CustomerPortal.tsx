@@ -68,7 +68,7 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
     <>
       <h1>My machines</h1>
       <p className="subtitle">
-        {data.customer.name} · {data.customer.contract_tier} service contract · response time {data.customer.sla_response_hours} h
+        {data.customer.name} · Connected Care · response time {data.customer.sla_response_hours} h
       </p>
       {k.requests_awaiting_answer > 0 && (
         <div className="card" style={{ marginBottom: 16, borderColor: "var(--serious)" }}>
@@ -81,7 +81,7 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
       <div className="card banner-good row" style={{ marginBottom: 16, justifyContent: "space-between" }}>
         <span>
           Connected Care saves you about <strong>{chf(data.value.saving_chf)} a year</strong> in lost production,{" "}
-          <strong>{data.value.return_on_fee?.toFixed(1)}×</strong> your fee: {data.value.downtime_h_without - data.value.downtime_h_with} hours of downtime avoided.
+          <strong>{data.value.return_on_extra_fee?.toFixed(1)}×</strong> its extra cost over a basic contract: {data.value.downtime_h_without - data.value.downtime_h_with} hours of downtime avoided.
         </span>
         <button onClick={() => nav(`/customer/${cid}/savings`)}>See my savings</button>
       </div>

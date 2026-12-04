@@ -150,6 +150,10 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
             waiting = max(1, int(round(job.waiting_cost_per_min * CENTS)))
             time_dim.SetCumulVarSoftUpperBound(index, 0, waiting)
         penalty = job.priority_chf * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
+        if job.machine_down:
+            # Leaving a stopped machine unrepaired costs at least its production loss over the
+            # whole horizon; otherwise a late repair could look worse than none at all.
+            penalty = max(penalty, job.waiting_cost_per_min * horizon)
         if job.fixed:
             penalty = FIXED_PENALTY_CHF  # a confirmed appointment is kept whenever feasible
         routing.AddDisjunction(

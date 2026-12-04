@@ -145,7 +145,7 @@ def create_app(
             c = m.site.customer
             out.append({
                 "machine_id": m.id, "serial": m.serial, "model": m.model.name,
-                "customer": c.name, "customer_id": c.id, "contract_tier": c.contract_tier.value,
+                "customer": c.name, "customer_id": c.id,
                 "city": m.site.city, "lat": m.site.lat, "lon": m.site.lon,
                 "criticality": m.criticality, "status": m.status.value,
                 "annual_fee_chf": m.annual_fee_chf,
@@ -162,7 +162,7 @@ def create_app(
     @app.get("/api/machines/{machine_id}")
     def machine(machine_id: int, s: Session = Depends(db)) -> dict:
         try:
-            return get_machine_details(ctx_for(s), machine_id)
+            return get_machine_details(ctx_for(s), machine_id, iso=True)
         except ToolError as e:
             raise HTTPException(404, str(e)) from e
 
@@ -199,7 +199,7 @@ def create_app(
             ids = {m.id for m in ms}
             out.append({
                 "customer_id": c.id, "name": c.name, "industry": c.industry,
-                "contract_tier": c.contract_tier.value,
+                "contract": "Connected Care",
                 "annual_contract_value_chf": c.annual_contract_value_chf,
                 "sla_response_hours": c.sla_response_hours,
                 "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
@@ -222,7 +222,7 @@ def create_app(
     def jobs(status: str | None = None, s: Session = Depends(db)) -> list[dict]:
         if status and status not in {st.value for st in JobStatus}:
             raise HTTPException(400, f"Unknown status {status!r}")
-        return list_jobs(ctx_for(s), status)["jobs"]
+        return list_jobs(ctx_for(s), status, iso=True)["jobs"]
 
     @app.get("/api/technicians")
     def technicians(s: Session = Depends(db)) -> list[dict]:

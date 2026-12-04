@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, completeJob, dateTime, chf } from "../api";
-import { Loading, Tier, useData } from "../components/common";
+import { Loading, useData } from "../components/common";
 
 export function Jobs() {
   const nav = useNavigate();
@@ -30,7 +30,7 @@ export function Jobs() {
   return (
     <>
       <h1>Maintenance jobs</h1>
-      <p className="subtitle">Ranked by priority = risk × breakdown cost × contract weight</p>
+      <p className="subtitle">Ranked by priority = risk × cost of a breakdown (customer downtime cost × machine criticality × response + repair time)</p>
       <div className="row" style={{ marginBottom: 16 }}>
         <button className="primary" onClick={replan} disabled={busy}>{busy ? "Planning…" : "Re-plan this week"}</button>
         {msg && <span className="muted">{msg}</span>}
@@ -47,7 +47,7 @@ export function Jobs() {
               {upcoming.map((j, i) => (
                 <tr key={j.job_id} className="clickable" onClick={() => nav(`/machines/${j.machine_id}`)}>
                   <td className="num">{i + 1}</td>
-                  <td>#{j.machine_id} · {j.customer}<div className="muted small">{j.site} · <Tier tier={j.contract_tier} /></div></td>
+                  <td>#{j.machine_id} · {j.customer}<div className="muted small">{j.site}</div></td>
                   <td>
                     {j.failure_mode} {j.code_red && <span className="tag red">CODE RED</span>}
                     {j.needs_customer_approval && <> <span className="tag">blackout: needs customer OK</span></>}

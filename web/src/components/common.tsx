@@ -60,6 +60,3 @@ export function StatTile({ label, value, delta, good, hero }: { label: string; v
   );
 }
 
-export function Tier({ tier }: { tier: string }) {
-  return <span className="tag">{tier}</span>;
-}

@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { api, dateTime, chf, pct } from "../api";
 import { LineChart } from "../components/charts";
-import { HealthStatus, Loading, StatTile, Tier, useData } from "../components/common";
+import { HealthStatus, Loading, StatTile, useData } from "../components/common";
 
 const UNITS: Record<string, string> = {
   discharge_pressure_bar: "bar", discharge_temp_c: "°C", oil_temp_c: "°C", ambient_temp_c: "°C",
@@ -20,7 +20,7 @@ export function Machine() {
     <>
       <h1>Machine #{m.machine_id} · {m.model}</h1>
       <p className="subtitle">
-        Serial {m.serial} · {m.customer.name}, {m.site.city} · Connected Care ({chf(m.annual_fee_chf)} / year) · <Tier tier={m.customer.contract_tier} /> SLA · installed {m.installed} ·{" "}
+        Serial {m.serial} · {m.customer.name}, {m.site.city} · Connected Care ({chf(m.annual_fee_chf)} / year, {m.customer.sla_response_hours} h response) · installed {m.installed} ·{" "}
         {Math.round(m.running_hours).toLocaleString("en-GB")} running hours · {m.usage_pattern.replace(/_/g, " ")}
       </p>
 

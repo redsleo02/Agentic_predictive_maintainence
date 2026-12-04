@@ -138,7 +138,7 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
                 "customer_id": c.id,
                 "name": c.name,
                 "industry": c.industry,
-                "contract_tier": c.contract_tier.value,
+                "contract": "Connected Care",
                 "sla_response_hours": c.sla_response_hours,
             },  # fmt: skip
             "now": now.isoformat(),
@@ -361,6 +361,7 @@ def _customer_value(
             "downtime_h_avoided": round(v["downtime_h_without"] - v["downtime_h_with"], 1),
         })  # fmt: skip
     fee = cc.CONNECTED_CARE_FEE * len(machines)
+    extra_fee = cc.EXTRA_FEE_OVER_BASIC * len(machines)
     saving = totals["lost_production_without"] - totals["lost_production_with"]
     op = totals["operating_h"] or 1.0
 
@@ -387,6 +388,8 @@ def _customer_value(
     return {
         "fee_per_machine_chf": cc.CONNECTED_CARE_FEE,
         "fee_chf": fee,
+        "basic_fee_per_machine_chf": cc.BASIC_CONTRACT_FEE,
+        "extra_fee_chf": extra_fee,
         "downtime_cost_chf_per_h": c.downtime_cost_chf_per_h,
         "breakdowns_without": round(cc.BREAKDOWNS_PER_YEAR_WITHOUT * len(machines), 1),
         "breakdowns_with": round(cc.BREAKDOWNS_PER_YEAR_WITH * len(machines), 1),
@@ -397,7 +400,9 @@ def _customer_value(
         "lost_production_without_chf": round(totals["lost_production_without"], -2),
         "lost_production_with_chf": round(totals["lost_production_with"], -2),
         "saving_chf": round(saving, -2),
-        "net_saving_chf": round(saving - fee, -2),
+        # vs a basic service contract: the customer pays only the difference for Connected Care
+        "net_saving_chf": round(saving - extra_fee, -2),
+        "return_on_extra_fee": round(saving / extra_fee, 1) if extra_fee else None,
         "return_on_fee": round(saving / fee, 1) if fee else None,
         "per_machine": per_machine,
         "caught_early": caught,
@@ -406,7 +411,7 @@ def _customer_value(
 
 def fleet_value(s: Session) -> dict:
     """Connected Care value summed over all customers (for the internal dashboard)."""
-    keys = ("fee_chf", "saving_chf", "downtime_h_without", "downtime_h_with",
+    keys = ("fee_chf", "extra_fee_chf", "saving_chf", "downtime_h_without", "downtime_h_with",
             "lost_production_without_chf", "lost_production_with_chf")  # fmt: skip
     out = dict.fromkeys(keys, 0.0)
     for c in s.scalars(select(Customer)):
@@ -415,6 +420,9 @@ def fleet_value(s: Session) -> dict:
         for k in keys:
             out[k] += v[k]
     out["return_on_fee"] = round(out["saving_chf"] / out["fee_chf"], 1) if out["fee_chf"] else None
+    out["return_on_extra_fee"] = (
+        round(out["saving_chf"] / out["extra_fee_chf"], 1) if out["extra_fee_chf"] else None
+    )
     return out
 
 

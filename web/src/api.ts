@@ -26,12 +26,14 @@ export type Summary = {
   contracts: { machines: number; annual_value_chf: number; fee_chf: number };
   customer_value: {
     fee_chf: number;
+    extra_fee_chf: number;
     saving_chf: number;
     downtime_h_without: number;
     downtime_h_with: number;
     lost_production_without_chf: number;
     lost_production_with_chf: number;
     return_on_fee: number | null;
+    return_on_extra_fee: number | null;
   };
   plan: null | { created_at: string; plan_start: string; optimized: Kpis; naive: Kpis };
   inbox: { notification_drafts: number; purchase_orders: number };
@@ -43,7 +45,6 @@ export type MachineRow = {
   model: string;
   customer: string;
   customer_id: number;
-  contract_tier: string;
   city: string;
   lat: number;
   lon: number;
@@ -63,7 +64,6 @@ export type Job = {
   job_id: number;
   machine_id: number;
   customer: string;
-  contract_tier: string;
   site: string;
   type: string;
   status: string;
@@ -94,7 +94,7 @@ export type MachineDetail = {
   customer: {
     name: string;
     industry: string;
-    contract_tier: string;
+    contract: string;
     annual_contract_value_chf: number;
     sla_response_hours: number;
     downtime_cost_chf_per_h: number;
@@ -124,7 +124,7 @@ export type Customer = {
   customer_id: number;
   name: string;
   industry: string;
-  contract_tier: string;
+  contract: string;
   annual_contract_value_chf: number;
   sla_response_hours: number;
   downtime_cost_chf_per_h: number;
@@ -257,7 +257,7 @@ export const dateTime = (iso: string | null) =>
 // ---------------------------------------------------------------- customer portal
 
 export type CustomerOverview = {
-  customer: { customer_id: number; name: string; industry: string; contract_tier: string; sla_response_hours: number };
+  customer: { customer_id: number; name: string; industry: string; contract: string; sla_response_hours: number };
   now: string;
   kpis: {
     machines: number;
@@ -287,6 +287,8 @@ export type CustomerOverview = {
 export type CustomerValue = {
   fee_per_machine_chf: number;
   fee_chf: number;
+  basic_fee_per_machine_chf: number;
+  extra_fee_chf: number;
   downtime_cost_chf_per_h: number;
   breakdowns_without: number;
   breakdowns_with: number;
@@ -299,6 +301,7 @@ export type CustomerValue = {
   saving_chf: number;
   net_saving_chf: number;
   return_on_fee: number | null;
+  return_on_extra_fee: number | null;
   per_machine: { machine_id: number; model: string; saving_chf: number; downtime_h_avoided: number }[];
   caught_early: {
     job_id: number;

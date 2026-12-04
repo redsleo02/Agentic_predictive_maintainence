@@ -65,7 +65,7 @@ All seeded companies and people are fictional; city coordinates are real.
 
 | | |
 |---|---|
-| Customers | 10 (basic / standard / premium contracts), 15 sites in south-west Germany (pilot service region of ~200 km) |
+| Customers | 10, all on Connected Care (CHF 4,000 per machine and year, 24 h response time); mostly one- and two-shift SMEs plus a few 24/7 plants; downtime cost CHF 800–4,500/h (business case: typically CHF 2,000/h); 15 sites in south-west Germany (pilot service region of ~200 km) |
 | Machines | 50 compressors, 5 models (oil-injected screw 11–75 kW, oil-free 37 kW) |
 | Technicians | 4 (Stuttgart, Ulm, Mannheim, Freiburg), with different skills, plus absences |
 | Failure modes | 8 (bearing wear, filter clogging, oil degradation, separator, inlet valve, motor, cooler, dryer) |
@@ -78,6 +78,12 @@ All seeded companies and people are fictional; city coordinates are real.
 (~440k rows, a few seconds) and failure events as ground truth. Failure events are
 also drawn for 60 days after the simulated "now", so some machines are degrading
 today and will fail soon. Those are the ones the analysis should catch.
+On top, `apm simulate` adds a scripted **demo week** (`DEMO_WEEK_FAULTS` in `seed/fleet.py`,
+switch off with `--no-demo-week`): nine developing faults, including a critical 24/7 machine that
+broke down on Sunday (Code Red), on one-shift plants with free afternoons, 24/5 plants that are
+idle on Saturday and 24/7 plants without idle time. It gives the dispatcher a realistic busy week
+(14 jobs) in which the plan matters. Replayed past weeks and the closed-loop evaluation use the
+random failures only.
 
 ![Simulated failure signatures](docs/img-simulated-failures.png)
 
@@ -87,7 +93,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 - Each failure mode has a degradation phase (days to weeks) during which specific signals drift,
   with most change near the end; symptom strength varies per event.
 - Failure rates scale with running hours and machine age; calibrated to about 1.5 breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
-- After a breakdown the machine is down for SLA response time + repair time.
+- After a breakdown the machine is down for the Connected Care response time (24 h) + repair time.
 - All 50 machines are on Connected Care (CHF 4,000 per machine and year, `apm/connected_care.py`). All amounts are in CHF.
 - Sensor data includes noise, day-to-day variation, spikes and dropouts; stopped machines report no values.
 
@@ -109,8 +115,8 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 1. **Jobs** come from the health assessments: every machine that is down (corrective job)
    or at risk (predictive job with skill, parts and duration from the failure mode).
 2. **Priority in CHF** = risk × cost of a breakdown (downtime cost × criticality ×
-   (SLA response + repair time) + call-out) × contract weight (basic 1.0, standard 1.2,
-   premium 1.5).
+   (response time + repair time) + call-out). All customers are on the same Connected Care
+   contract, so no contract weights.
 3. **Weekly plan** with OR-Tools: every technician-day is a route from home and back.
    Hard constraints: skills, absences, customer blackouts (Code Red may enter them, with
    customer approval), parts availability, working hours. The objective trades travel,
@@ -166,7 +172,7 @@ For frontend development with hot reload, run `uv run apm serve` and, in `web/`,
 | Page | What it shows |
 |---|---|
 | Overview | KPI tiles, fleet status, expected breakdown cost by customer, this week's plan vs naive dispatching |
-| Fleet & customers | Site map (worst machine per site), customer KPIs (contract value, SLA, machines at risk), machine list |
+| Fleet & customers | Site map (worst machine per site), customer KPIs (Connected Care fees, downtime cost, machines at risk), machine list |
 | Machine | Assessment and explanation, jobs, 21 days of hourly sensor charts |
 | Jobs | Ranked job list with priority reasons, parts and slots; *Re-plan this week* |
 | Schedule | Technician × day plan with absences |
