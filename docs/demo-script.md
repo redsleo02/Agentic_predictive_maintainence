@@ -8,8 +8,8 @@ a planned, confirmed and completed maintenance job, then the business result.
 ```bash
 cd web && npm install && npm run build && cd ../backend
 uv sync
-uv run apm reset-db                 # fictional fleet: 10 customers, 50 compressors, 8 technicians
-uv run apm simulate                 # one year of hourly sensor data with failures
+uv run apm reset-db                 # fictional fleet: 10 customers, 50 compressors, 4 technicians
+uv run apm simulate                 # one year of hourly sensor data with failures + demo week
 uv run apm assess                   # ML health assessment of every machine
 uv run apm plan                     # this week's schedule
 uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
@@ -30,18 +30,18 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 ## 2. From sensors to a diagnosis (2 min)
 
 - *Overview*: fleet status, machines at risk, expected cost of this week's plan vs naive
-  dispatching.
+  dispatching (about 20 % less: idle windows on one-shift plants, less travel).
 - *Fleet & customers* → click the top machine at risk: the explanation ("pressure drop
   across air intake filter 8σ above normal, trend +0.7σ/day, estimated failure in ~11
   days") and the sensor charts where the rising filter pressure drop is visible.
 - Say: the model learns each machine's normal behaviour (load, temperature, season) and
-  flags deviations; back-test: 87 % of failures warned at least 3 days ahead, median 21 days ahead
+  flags deviations; back-test: every failure in the test window warned at least 3 days ahead, median 22 days ahead
   (`docs/phase2-evaluation.md`).
 
 ## 3. From diagnosis to a plan (2 min)
 
-- *Jobs*: ranked by expected cost (risk × breakdown cost × contract value), each with its
-  reason.
+- *Jobs*: ranked by expected cost (risk × cost of a breakdown for this customer), each with
+  its reason. This week: 11 jobs, including a Code Red (Rheinpharm, machine 12 stopped on Sunday).
 - *Schedule*: technician routes for the week; jobs placed in machines' idle time where
   possible, travel and overtime minimised (OR-Tools).
 - Press *Re-plan this week* to show it is live.
@@ -51,7 +51,8 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 - Open *Customer portal (demo)* → pick the customer of a scheduled job.
 - *My machines*: availability, machine status in plain words, savings banner.
 - *My savings*: lost production per year without vs with Connected Care next to the fee
-  (e.g. Rheinpharm: about CHF 239k saved per year, 8.5x the fee); the faults caught early,
+  (e.g. Rheinpharm: about CHF 605k saved per year, 22x the fee; even the one-shift
+  woodworker recovers the extra cost over a basic contract twice); the faults caught early,
   each with the downtime it avoids.
 - *Calendar*: operating hours, blocked periods, planned visits.
 - (Prepare by approving one notification draft in *Agent & approvals*, or let the agent
@@ -79,10 +80,10 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
-- Breakdowns 22 → 5, availability 99.53 % → 99.94 %.
-- AeroComp's service cost −41 % (fewer emergency call-outs, overtime repairs and consequential
-  damage), customers' lost production −84 %: the value a Connected Care contract can capture.
-- Per machine and year: service cost ≈ 1,650 CHF vs a Connected Care price of 4,000 CHF
+- Breakdowns 21 → 3, availability 99.29 % → 99.91 %.
+- AeroComp's service cost −48 % (fewer emergency call-outs, overtime repairs and consequential
+  damage), customers' lost production −79 %: the value a Connected Care contract can capture.
+- Per machine and year: service cost ≈ 1,300 CHF vs a Connected Care price of 4,000 CHF
   (business case, `AeroComp_Business_Case_v3.xlsx`, sheet 'Connected Care only').
 - Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
 

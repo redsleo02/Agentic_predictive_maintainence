@@ -107,8 +107,9 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    mode, remaining useful life, a health score and a plain-language explanation.
 3. **Back-test** on the simulator's ground truth, see
    [docs/phase2-evaluation.md](docs/phase2-evaluation.md). Headline (one seed): the ML
-   analyzer warns at least 3 days ahead for 87 % of failures, median 21 days ahead, names
-   the failure mode correctly 90 % of the time, at ~0.5 false-alarm days per machine-month.
+   analyzer warns at least 3 days ahead for all failures in the test window, median 22 days
+   ahead, names the failure mode correctly 81 % of the time, at ~0.65 false-alarm days per
+   machine-month.
 
 ## Scheduling (Phase 3)
 
@@ -125,8 +126,9 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    whenever that pays off.
 4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
    free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
-   weeks in the compact pilot region: −3 % total expected cost (mostly less production stop
-   through idle windows). With few, nearby jobs, simple dispatching is already close to
+   weeks in the compact pilot region: −6 % total expected cost (mostly less production stop
+   through idle windows). In the busier scripted demo week (11 jobs incl. a Code Red) the
+   optimizer's plan costs 20 % less than naive dispatching, with a third less travel. With few, nearby jobs, simple dispatching is already close to
    optimal; in an earlier, spread-out and busier setup (8 technicians across Germany) the
    optimizer saved 21 %. The value of optimization grows with network size and workload.
 
@@ -258,15 +260,15 @@ assessment sees the repair). Full results and limitations:
 
 | 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
 |---|---|---|---|
-| Breakdowns | 22 | 21 | **5** |
-| Availability | 99.53 % | 99.55 % | **99.94 %** |
-| AeroComp service cost | 43.0k CHF | 60.0k CHF | **25.3k CHF (−41 %)** |
-| Total incl. customers' lost production | 853k CHF | 942k CHF | **151k CHF (−82 %)** |
+| Breakdowns | 21 | 21 | **3** |
+| Availability | 99.29 % | 99.29 % | **99.91 %** |
+| AeroComp service cost | 38.2k CHF | 55.6k CHF | **20.0k CHF (−48 %)** |
+| Total incl. customers' lost production | 1,202k CHF | 1,297k CHF | **262k CHF (−78 %)** |
 
 A breakdown repair costs 1.6x the labour and 3x the parts of the same repair done early
 (troubleshooting and consequential damage), in line with the rule of thumb that unplanned
-repairs cost 3-5x planned ones. Per machine and year: service cost 2,793 → 1,647 CHF,
-breakdowns 1.43 → 0.33.
+repairs cost 3-5x planned ones. Per machine and year: service cost 2,484 → 1,298 CHF,
+breakdowns 1.36 → 0.20.
 
 Synthetic data, one seed: the simulator and the features share the same assumptions, so
 real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes
