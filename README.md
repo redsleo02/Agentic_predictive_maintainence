@@ -139,12 +139,20 @@ It uses the system above through tools (fleet overview, machine details, jobs, t
 parts, re-plan, record absences and customer blackouts, propose purchase orders, draft
 customer notifications) and writes a briefing for the dispatcher.
 
+**Demo mode (no API key):** without `ANTHROPIC_API_KEY` (or with `APM_AGENT_MODE=demo`) a
+scripted agent (`agents/demo.py`) takes the model's place. The agent loop, the tools, the database
+writes and the tool-call log are the real ones; only the decisions and texts are pre-defined and
+filled in from the tool results. It handles the weekly plan, technician absences ("Lea Hoffmann
+called in sick for Tuesday"), customers rejecting days ("Brauerei Talblick rejects Wednesday,
+they have a big order until Friday"), part delays ("AIR-FILTER-AC-S22 delivery is delayed") and
+questions about a machine, parts, technicians or the fleet. `APM_AGENT_MODE=live` forces the API.
+
 ```bash
-export ANTHROPIC_API_KEY=...        # your Anthropic API key
+export ANTHROPIC_API_KEY=...        # your Anthropic API key (optional, see demo mode)
 uv run apm agent weekly-plan        # plan the week, handle parts, draft notifications, brief
-uv run apm agent event "Felix Richter called in sick for Tuesday"
+uv run apm agent event "Lea Hoffmann called in sick for Tuesday"
 uv run apm agent event "Brauerei Talblick rejects Wednesday, they have a big order until Friday"
-uv run apm agent ask "Why is machine 19 at the top of the list?"   # read-only
+uv run apm agent ask "Why is machine 12 at the top of the list?"   # read-only
 uv run apm agent log                # every tool call of the last run
 ```
 

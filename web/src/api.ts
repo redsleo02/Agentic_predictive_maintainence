@@ -236,6 +236,7 @@ export const api = {
   decideOrder: (id: number, action: "approve" | "reject") =>
     request(`/api/purchase-orders/${id}/${action}`, { method: "POST" }),
   agentRuns: () => request<AgentRun[]>("/api/agent/runs"),
+  agentMode: () => request<{ demo: boolean }>("/api/agent/mode"),
   agentRun: (id: number) => request<AgentRun>(`/api/agent/runs/${id}`),
   runAgent: (kind: "weekly-plan" | "event" | "ask", text?: string) =>
     request<AgentRun>(`/api/agent/${kind}`, {

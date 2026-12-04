@@ -5,6 +5,7 @@ import { Loading, useData } from "../components/common";
 export function Inbox({ onChange }: { onChange: () => void }) {
   const inbox = useData(() => api.inbox());
   const runs = useData(() => api.agentRuns());
+  const mode = useData(() => api.agentMode());
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<AgentRun | null>(null);
   const [agentError, setAgentError] = useState<string | null>(null);
@@ -48,16 +49,20 @@ export function Inbox({ onChange }: { onChange: () => void }) {
           </div>
           <label className="small muted">Report an event (absence, customer request, part delay)</label>
           <div className="row" style={{ marginBottom: 12 }}>
-            <input type="text" value={eventText} placeholder="e.g. Felix Richter called in sick for Tuesday" onChange={(e) => setEventText(e.target.value)} />
+            <input type="text" value={eventText} placeholder="e.g. Lea Hoffmann called in sick for Tuesday" onChange={(e) => setEventText(e.target.value)} />
             <button disabled={!!busy || !eventText.trim()} onClick={() => runAgent("event", eventText)}>{busy === "event" ? "Working…" : "Handle event"}</button>
           </div>
           <label className="small muted">Ask a question (read-only)</label>
           <div className="row">
-            <input type="text" value={question} placeholder="e.g. Why is machine 19 at the top of the list?" onChange={(e) => setQuestion(e.target.value)} />
+            <input type="text" value={question} placeholder="e.g. Why is machine 12 at the top of the list?" onChange={(e) => setQuestion(e.target.value)} />
             <button disabled={!!busy || !question.trim()} onClick={() => runAgent("ask", question)}>{busy === "ask" ? "Thinking…" : "Ask"}</button>
           </div>
           {agentError && <p className="error">{agentError}</p>}
-          <p className="muted small">Runs Claude via the backend; needs ANTHROPIC_API_KEY on the server.</p>
+          <p className="muted small">
+            {mode.data?.demo
+              ? "Demo mode (no ANTHROPIC_API_KEY on the server): a scripted agent drives the real tools, re-plans and drafts; its decisions and texts are pre-defined."
+              : "Runs Claude via the backend."}
+          </p>
         </div>
 
         <div className="card">

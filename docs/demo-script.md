@@ -14,7 +14,7 @@ uv run apm assess                   # ML health assessment of every machine
 uv run apm plan                     # this week's schedule
 uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
     --chart ../docs/img-strategy-comparison.png   # ~1-2 minutes
-export ANTHROPIC_API_KEY=...        # optional, for the live agent (step 5)
+# without ANTHROPIC_API_KEY the agent runs in demo mode (scripted, real tools)
 uv run apm serve                    # http://localhost:8000
 ```
 
@@ -67,8 +67,12 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
   the agent looked at the fleet, re-planned, planned spare parts and drafted customer
   notifications. Everything it writes is a proposal; nothing is sent or ordered without
   approval.
-- Type an event: "Felix Richter called in sick for Tuesday" → the agent records the
-  absence, re-plans and explains what changed.
+- Type an event: "Lea Hoffmann called in sick for Tuesday" → the agent records the
+  absence, re-plans and lists which visits moved. Also try "Brauerei Talblick rejects
+  Wednesday, they have a big order until Friday" or ask "Why is machine 12 at the top of the
+  list?".
+- Without an API key this runs in demo mode: say that the decisions are scripted for the
+  demo, while the tools, re-planning and drafts are real.
 
 ## 6. Spare parts (1 min)
 
@@ -89,6 +93,6 @@ Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
 ## If something goes wrong
 
-- No API key / no internet: use the prepared agent run (see the tip above); everything else
+- No API key / no internet: the agent switches to demo mode automatically; everything else
   runs offline. The map needs internet for its background tiles only.
 - Start over: `uv run apm reset-db && uv run apm simulate && uv run apm assess && uv run apm plan`.

@@ -35,6 +35,15 @@ def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+def demo_mode() -> bool:
+    """Scripted demo agent instead of the Claude API: forced with APM_AGENT_MODE=demo, or
+    automatic when no ANTHROPIC_API_KEY is set (APM_AGENT_MODE=live disables the fallback)."""
+    mode = os.environ.get("APM_AGENT_MODE", "auto").lower()
+    if mode in ("demo", "live"):
+        return mode == "demo"
+    return not os.environ.get("ANTHROPIC_API_KEY")
+
+
 def default_client():
     import anthropic
 
@@ -52,6 +61,10 @@ class MaintenanceAgent:
         max_turns: int = 30,
     ):
         self.ctx = ctx
+        if client is None and demo_mode():
+            from apm.agents.demo import DEMO_MODEL, DemoClient
+
+            client, model = DemoClient(ctx.session, ctx.now), DEMO_MODEL
         self.client = client or default_client()
         self.model = model or os.environ.get("APM_CLAUDE_MODEL", DEFAULT_MODEL)
         self.effort = effort

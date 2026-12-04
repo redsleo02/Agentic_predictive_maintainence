@@ -350,6 +350,12 @@ def create_app(
 
     # ------------------------------------------------------------------ agent
 
+    @app.get("/api/agent/mode")
+    def agent_mode() -> dict:
+        from apm.agents.runner import demo_mode
+
+        return {"demo": demo_mode()}
+
     @app.get("/api/agent/runs")
     def agent_runs(s: Session = Depends(db)) -> list[dict]:
         runs = s.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(20)).all()
