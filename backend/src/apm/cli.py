@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import date, datetime, timedelta
 
 from apm.db import create_all, drop_all, get_engine, session_scope
@@ -52,6 +53,10 @@ def main(argv: list[str] | None = None) -> None:
     ass.add_argument(
         "--show-truth", action="store_true", help="Compare with simulator ground truth"
     )
+    ass.add_argument(
+        "--agent", action="store_true",
+        help="Then let the coordination agent react (diagnoses, priorities, plan; uses Claude)",
+    )
 
     pl = sub.add_parser("plan", help="Prioritise jobs and schedule the week (optimizer vs naive)")
     pl.add_argument("--days", type=int, default=6, help="Planning horizon in days (Mon-Sat)")
@@ -70,6 +75,8 @@ def main(argv: list[str] | None = None) -> None:
     ev_p.add_argument("text")
     ask_p = ag_sub.add_parser("ask", help="Ask a question (read-only)")
     ask_p.add_argument("text")
+    dg_p = ag_sub.add_parser("diagnose", help="Diagnosis agent: read sensors, store diagnoses")
+    dg_p.add_argument("machine_ids", type=int, nargs="+")
     log_p = ag_sub.add_parser("log", help="Show the tool calls of an agent run")
     log_p.add_argument("run_id", type=int, nargs="?", help="Default: latest run")
     for p in (ag,):
@@ -103,6 +110,8 @@ def main(argv: list[str] | None = None) -> None:
 
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
+    if args.command not in ("init-db", "reset-db"):
+        create_all(engine)  # adds tables/columns of newer versions; existing data untouched
 
     if args.command == "init-db":
         create_all(engine)
@@ -148,7 +157,8 @@ def main(argv: list[str] | None = None) -> None:
 
         from apm.api import create_app
 
-        uvicorn.run(create_app(engine), host=args.host, port=args.port)
+        triggers = os.environ.get("APM_AGENT_TRIGGERS", "1").lower() not in ("0", "false", "off")
+        uvicorn.run(create_app(engine, agent_triggers=triggers), host=args.host, port=args.port)
     elif args.command == "agent":
         _cmd_agent(engine, args)
     elif args.command == "evaluate-strategies":
@@ -227,6 +237,24 @@ def _cmd_assess(engine, args) -> None:
                       f"{days:5.1f} days  -> {mark}")  # fmt: skip
             false = flagged - set(truth.machine_id)
             print(f"  flagged without upcoming failure: {sorted(false) or 'none'}")
+        at_risk = sorted(result[(result.p_fail_30d >= 0.5) & ~result.down_now].machine_id)
+        down = sorted(result[result.down_now].machine_id)
+
+    if args.agent:
+        from apm.agents.triggers import AgentTriggers, TriggerEvent
+
+        text = (f"A new fleet health assessment was stored ({args.analyzer} model). Machines at "
+                f"risk (30-day failure probability >= 50%): {at_risk or 'none'}. Machines down: "
+                f"{down or 'none'}. Get diagnoses where there is no current one, review the "
+                "priorities, re-plan the week, handle parts and draft notifications for "
+                "changed or new slots.")  # fmt: skip
+        print("\nAgent reacting to the assessment (Claude)…")
+        run_id = AgentTriggers(engine, enabled=True).run_now(TriggerEvent("assessment", text))
+        with session_scope(engine) as session:
+            from apm.db.models import AgentRun
+
+            print("\n" + (session.get(AgentRun, run_id).final_text or ""))
+        print(f"\n[run {run_id}; details: apm agent log {run_id}]")
 
 
 def _cmd_plan(engine, args) -> None:
@@ -322,6 +350,15 @@ def _cmd_agent(engine, args) -> None:
             result = agent.weekly_plan()
         elif args.agent_command == "event":
             result = agent.handle_event(args.text)
+        elif args.agent_command == "diagnose":
+            from apm.agents.prompts import DIAGNOSIS_TASK
+
+            sub = agent.sub_agent()
+            if args.model:
+                sub.model = args.model
+            ids = ", ".join(map(str, args.machine_ids))
+            result = sub.run_role("diagnosis", DIAGNOSIS_TASK.format(
+                now=ctx.now, machine_ids=ids, focus=""))  # fmt: skip
         else:
             result = agent.ask(args.text)
     print(result.text)

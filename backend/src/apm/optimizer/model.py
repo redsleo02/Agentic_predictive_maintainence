@@ -108,6 +108,9 @@ class PlanningJob:
     job_id: int | None = None  # existing MaintenanceJob row (fixed jobs)
     # Days the customer explicitly declined: closed even for Code Red jobs.
     hard_blocked_days: frozenset[int] = frozenset()
+    # Priority factor from the planning agent (already applied to priority_chf).
+    agent_factor: float = 1.0
+    agent_reason: str | None = None
 
     def day_allowed(self, day: int) -> bool:
         if self.is_code_red:

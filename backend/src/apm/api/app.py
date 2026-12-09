@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import timedelta
-from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException
@@ -22,6 +22,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from apm import connected_care as cc
+from apm.agents.runner import MaintenanceAgent
 from apm.agents.tools import (
     ToolContext,
     ToolError,
@@ -29,15 +30,19 @@ from apm.agents.tools import (
     get_technicians,
     list_jobs,
 )
+from apm.agents.triggers import AgentTriggers
 from apm.analysis.data import latest_run
+from apm.analysis.telemetry import load_telemetry
 from apm.api.customer import customer_router
 from apm.api.customer import fleet_value as _fleet_value
 from apm.db import create_all, get_engine, session_scope
 from apm.db.models import (
     AgentRun,
     Customer,
+    DispatcherRequest,
     ErpSync,
     FailureMode,
+    JobPart,
     JobStatus,
     Machine,
     MachineStatus,
@@ -47,6 +52,7 @@ from apm.db.models import (
     OrderStatus,
     Part,
     PlanRun,
+    PriorityAdjustment,
     PurchaseOrder,
     SimulationRun,
     Technician,
@@ -65,13 +71,35 @@ class TextIn(BaseModel):
     text: str
 
 
+class ChatMessage(BaseModel):
+    role: str  # user | assistant
+    text: str
+
+
+class ChatIn(BaseModel):
+    messages: list[ChatMessage]
+
+
 def create_app(
-    engine: Engine | None = None, web_dist: Path | None = WEB_DIST, erp: ErpAdapter | None = None
+    engine: Engine | None = None,
+    web_dist: Path | None = WEB_DIST,
+    erp: ErpAdapter | None = None,
+    agent_triggers: bool = False,
+    agent_client_factory: Callable[[], Any] | None = None,
 ) -> FastAPI:
+    """``agent_triggers``: start agent runs automatically on events (customer reschedule,
+    parts delivery). ``agent_client_factory`` replaces the Claude client (tests)."""
     engine = engine or get_engine()
     erp = erp or get_erp()
     create_all(engine)  # adds tables introduced by newer versions; existing data untouched
     app = FastAPI(title="AeroComp Connected Care API", version="0.1.0")
+    triggers = AgentTriggers(engine, agent_triggers, agent_client_factory)
+    app.state.triggers = triggers
+
+    def new_agent(s: Session, **kw) -> MaintenanceAgent:
+        client = agent_client_factory() if agent_client_factory else None
+        return MaintenanceAgent(ToolContext(session=s, now=_now(s), planner_time_limit_s=5),
+                                client=client, **kw)  # fmt: skip
 
     def db() -> Iterator[Session]:
         with session_scope(engine) as s:
@@ -288,7 +316,18 @@ def create_app(
     @app.post("/api/sap/sync")
     def sap_sync(advance_days: int = 0, s: Session = Depends(db)) -> dict:
         """Sync with (mock) SAP. ``advance_days`` lets deliveries arrive in the demo."""
-        return sync_erp(s, erp, (_now(s) + timedelta(days=advance_days)).date())
+        result = sync_erp(s, erp, (_now(s) + timedelta(days=advance_days)).date())
+        received = result.get("received") or []
+        waiting = s.scalars(select(JobPart).where(JobPart.available.is_(False))).all()
+        if received and waiting:
+            s.commit()  # the agent works in its own session
+            items = ", ".join(f"{r['qty']}x {r['sku']}" for r in received)
+            result["agent_triggered"] = triggers.fire(
+                "parts_delivery",
+                f"SAP delivered: {items}. {len(waiting)} part reservations of open jobs were "
+                "waiting for stock. Check whether waiting jobs can now be planned, re-plan if so, "
+                "and draft notifications for newly scheduled jobs.")  # fmt: skip
+        return result
 
     @app.get("/api/sap/status")
     def sap_status(s: Session = Depends(db)) -> dict:
@@ -320,7 +359,39 @@ def create_app(
             for j in s.scalars(select(MaintenanceJob)
                                .where(MaintenanceJob.needs_customer_approval.is_(True)))
         ]  # fmt: skip
-        return {"notifications": notes, "purchase_orders": orders, "blackout_exceptions": approvals}
+        requests = [
+            {"request_id": r.id, "created_at": r.created_at.isoformat(), "source": r.source,
+             "customer": s.get(Customer, r.customer_id).name, "machine_id": r.machine_id,
+             "text": r.text, "preferred_dates": r.preferred_dates, "status": r.status,
+             "run_id": r.run_id}
+            for r in s.scalars(select(DispatcherRequest)
+                               .where(DispatcherRequest.status != "done")
+                               .order_by(DispatcherRequest.id.desc()))
+        ]  # fmt: skip
+        return {"notifications": notes, "purchase_orders": orders,
+                "blackout_exceptions": approvals, "requests": requests}  # fmt: skip
+
+    @app.post("/api/requests/{rid}/{action}")
+    def decide_request(rid: int, action: str, s: Session = Depends(db)) -> dict:
+        r = s.get(DispatcherRequest, rid)
+        if r is None or r.status == "done":
+            raise HTTPException(404, "No open request with this id")
+        if action == "done":
+            r.status = "done"
+        elif action == "agent":
+            c = s.get(Customer, r.customer_id)
+            r.status = "handed_to_agent"
+            s.commit()
+            triggers.fire("customer_request",
+                          f"{c.name} asked via the customer portal"
+                          f"{f' about machine {r.machine_id}' if r.machine_id else ''}: {r.text}"
+                          f"{f' (dates: {r.preferred_dates})' if r.preferred_dates else ''}. "
+                          "The dispatcher handed this request to you: handle it (e.g. record a "
+                          "blocked period and re-plan, then draft a notification).",
+                          force=True)  # fmt: skip
+        else:
+            raise HTTPException(400, "action must be done or agent")
+        return {"request_id": rid, "status": r.status}
 
     @app.post("/api/notifications/{nid}/{action}")
     def decide_notification(nid: int, action: str, s: Session = Depends(db)) -> dict:
@@ -351,9 +422,22 @@ def create_app(
     # ------------------------------------------------------------------ agent
 
     @app.get("/api/agent/runs")
-    def agent_runs(s: Session = Depends(db)) -> list[dict]:
-        runs = s.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(20)).all()
+    def agent_runs(limit: int = 40, s: Session = Depends(db)) -> list[dict]:
+        runs = s.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(limit)).all()
         return [_run_dict(r, actions=False) for r in runs]
+
+    @app.post("/api/machines/{machine_id}/diagnose")
+    def diagnose(machine_id: int, s: Session = Depends(db)) -> dict:
+        if s.get(Machine, machine_id) is None:
+            raise HTTPException(404, "Unknown machine")
+        triggers.fire("manual", str(machine_id), kind="diagnosis", force=True)
+        return {"queued": True, "machine_id": machine_id}
+
+    @app.get("/api/agent/status")
+    def agent_status(s: Session = Depends(db)) -> dict:
+        running = s.scalars(select(AgentRun).where(AgentRun.finished_at.is_(None))).all()
+        return {"triggers_enabled": triggers.enabled, "queued": triggers.pending,
+                "running": [r.id for r in running], "last_error": triggers.last_error}
 
     @app.get("/api/agent/runs/{run_id}")
     def agent_run(run_id: int, s: Session = Depends(db)) -> dict:
@@ -364,22 +448,25 @@ def create_app(
 
     @app.post("/api/agent/{kind}")
     def run_agent(kind: str, body: TextIn | None = None, s: Session = Depends(db)) -> dict:
-        from apm.agents import MaintenanceAgent
-
         if kind not in ("weekly-plan", "event", "ask"):
             raise HTTPException(404, "Unknown agent task")
         if kind != "weekly-plan" and not (body and body.text.strip()):
             raise HTTPException(400, "text is required")
+        if kind in ("weekly-plan", "event"):
+            # Long multi-agent runs go to the background worker; the portal follows them in
+            # the agent timeline.
+            triggers.fire("manual", body.text if body else "",
+                          kind="weekly_plan" if kind == "weekly-plan" else "event", force=True)
+            return {"queued": True, "kind": kind}
         try:
-            agent = MaintenanceAgent(ToolContext(session=s, now=_now(s)))
-            if kind == "weekly-plan":
-                result = agent.weekly_plan()
-            elif kind == "event":
-                result = agent.handle_event(body.text)
-            else:
-                result = agent.ask(body.text)
-        except Exception as e:  # missing API key, network, API errors
-            raise HTTPException(502, f"Agent could not run: {type(e).__name__}: {e}") from e
+            result = new_agent(s).ask(body.text)
+        except Exception as e:  # missing credentials, network, API errors
+            hint = ""
+            if "auth" in type(e).__name__.lower() or "api_key" in str(e).lower():
+                hint = " Sign in with `ant auth login` (or set ANTHROPIC_API_KEY) and restart."
+            raise HTTPException(
+                502, f"Agent could not run: {type(e).__name__}: {e}.{hint}"
+            ) from e
         return _run_dict(s.get(AgentRun, result.run_id), actions=True)
 
     @app.post("/api/jobs/{job_id}/{action}")
@@ -393,6 +480,9 @@ def create_app(
             j.status, j.completed_at = JobStatus.DONE, j.scheduled_end or _now(s)
             m = s.get(Machine, j.machine_id)
             m.status = MachineStatus.RUNNING
+            for adj in s.scalars(select(PriorityAdjustment).where(
+                    PriorityAdjustment.machine_id == m.id, PriorityAdjustment.active.is_(True))):
+                adj.active = False  # job done: the adjustment has served  # fmt: skip
             used = consume_job_parts(s, j, erp)
             return {"job_id": job_id, "status": j.status.value, "parts_used": used}
         elif action == "cancel":
@@ -403,7 +493,7 @@ def create_app(
             raise HTTPException(400, "action must be complete or cancel")
         return {"job_id": job_id, "status": j.status.value}
 
-    app.include_router(customer_router(db, _now, _telemetry))
+    app.include_router(customer_router(db, _now, _telemetry, triggers, new_agent))
 
     # ------------------------------------------------------------------ frontend
 
@@ -450,9 +540,8 @@ def _now(s: Session):
         raise HTTPException(409, "No simulation run yet. Run `apm simulate`.") from e
 
 
-@lru_cache(maxsize=2)
 def _telemetry(path: str) -> pd.DataFrame:
-    return pd.read_parquet(path)
+    return load_telemetry(path)
 
 
 def _po_dict(s: Session, po: PurchaseOrder) -> dict:
@@ -484,6 +573,9 @@ def _run_dict(r: AgentRun, actions: bool) -> dict:
         "finished_at": r.finished_at.isoformat() if r.finished_at else None,
         "stop_reason": r.stop_reason, "turns": r.turns, "input_tokens": r.input_tokens,
         "output_tokens": r.output_tokens, "final_text": r.final_text,
+        "role": r.role, "trigger": r.trigger, "parent_id": r.parent_id,
+        "running": r.finished_at is None, "task": r.task[:600],
+        "tool_count": len(r.actions),
     }  # fmt: skip
     if actions:
         d["actions"] = [{"seq": a.seq, "tool": a.tool, "input": a.input,
@@ -493,4 +585,5 @@ def _run_dict(r: AgentRun, actions: bool) -> dict:
 
 
 def app_from_env() -> FastAPI:
-    return create_app(get_engine(os.environ.get("APM_DATABASE_URL")))
+    triggers = os.environ.get("APM_AGENT_TRIGGERS", "1").lower() not in ("0", "false", "off")
+    return create_app(get_engine(os.environ.get("APM_DATABASE_URL")), agent_triggers=triggers)

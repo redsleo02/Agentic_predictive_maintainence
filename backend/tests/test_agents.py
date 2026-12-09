@@ -6,7 +6,14 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 
-from apm.agents import READ_ONLY_TOOLS, TOOLS, MaintenanceAgent, ToolContext
+from apm.agents import (
+    COORDINATOR_TOOLS,
+    READ_ONLY_TOOLS,
+    ROLES,
+    TOOLS,
+    MaintenanceAgent,
+    ToolContext,
+)
 from apm.analysis.data import latest_run
 from apm.db import session_scope
 from apm.db.models import (
@@ -77,9 +84,11 @@ def agent(session, steps):
 
 
 def test_tool_schemas_are_strict_and_complete():
-    names = [t.name for t in TOOLS]
-    assert len(names) == len(set(names))
-    for t in TOOLS:
+    all_tools = {t.name: t for r in ROLES.values() for t in r.tools}
+    for r in ROLES.values():
+        names = [t.name for t in r.tools]
+        assert len(names) == len(set(names)), r.name
+    for t in all_tools.values():
         schema = t.schema()
         assert schema["strict"] is True
         assert schema["input_schema"]["additionalProperties"] is False
@@ -124,7 +133,7 @@ def test_weekly_plan_flow(session):
     assert req["output_config"] == {"effort": "medium"}
     assert req["cache_control"] == {"type": "ephemeral"}
     assert "2026" not in req["system"]  # date lives in the task, keeping the prompt cacheable
-    assert len(req["tools"]) == len(TOOLS)
+    assert len(req["tools"]) == len(COORDINATOR_TOOLS)
 
     # Parallel tool calls answered in one user message, results are JSON.
     results = client.tool_results(3)

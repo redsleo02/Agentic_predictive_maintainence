@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from apm.db.models import (
+    AgentDiagnosis,
     BlackoutWindow,
     Customer,
     FailureMode,
@@ -29,6 +30,7 @@ from apm.db.models import (
     NotificationStatus,
     OrderStatus,
     Part,
+    PriorityAdjustment,
     PurchaseOrder,
     Technician,
     TechnicianAbsence,
@@ -46,6 +48,12 @@ class ToolContext:
     session: Session
     now: datetime  # simulated "now" (start of the planning week)
     planner_time_limit_s: int = 10
+    # Set by the runner while a run is active: the agent itself (for delegation to
+    # sub-agents) and the id of the current run (for traceability of written records).
+    runner: Any = None
+    run_id: int | None = None
+    # Customer chat: the customer the conversation belongs to (scopes every tool).
+    customer_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -125,6 +133,35 @@ def _job_dict(session: Session, j: MaintenanceJob) -> dict:
         "needs_customer_approval": j.needs_customer_approval,
         "parts": parts,
         "reason": j.priority_reason,
+        "agent_factor": j.agent_factor if j.agent_factor not in (None, 1.0) else None,
+        "agent_reason": j.agent_reason,
+    }
+
+
+def latest_diagnosis(session: Session, machine_id: int) -> AgentDiagnosis | None:
+    return session.scalars(
+        select(AgentDiagnosis)
+        .where(AgentDiagnosis.machine_id == machine_id)
+        .order_by(AgentDiagnosis.id.desc())
+    ).first()
+
+
+def diagnosis_dict(
+    d: AgentDiagnosis | None, current_assessment_id: int | None = None
+) -> dict | None:
+    if d is None:
+        return None
+    return {
+        "failure_mode": d.failure_mode,
+        "agrees_with_model": d.agrees_with_model,
+        "confidence": d.confidence,
+        "summary": d.summary,
+        "evidence": d.evidence,
+        "recommended_action": d.recommended_action,
+        "customer_summary": d.customer_summary,
+        "created_at": _fmt(d.created_at),
+        "run_id": d.run_id,
+        "is_current": current_assessment_id is None or d.assessment_id == current_assessment_id,
     }
 
 
@@ -151,6 +188,11 @@ def get_fleet_overview(ctx: ToolContext) -> dict:
             "rul_days": None if ha.rul_days is None else round(ha.rul_days, 1),
             "explanation": ha.explanation,
         }
+        d = latest_diagnosis(s, mid)
+        row["agent_diagnosis"] = None if d is None else {
+            "failure_mode": d.failure_mode, "confidence": d.confidence,
+            "is_current": d.assessment_id == ha.id,
+        }  # fmt: skip
         if m.status == MachineStatus.DOWN:
             down.append(row)
         elif ha.p_failure_30d >= 0.3:
@@ -211,6 +253,7 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
             "explanation": ha.explanation,
             "model": ha.model_version,
         },
+        "agent_diagnosis": diagnosis_dict(latest_diagnosis(s, m.id), ha.id if ha else None),
         "upcoming_blackouts": blackouts,
         "jobs": [_job_dict(s, j) for j in jobs],
     }  # fmt: skip
@@ -447,6 +490,123 @@ def draft_customer_notification(ctx: ToolContext, job_id: int, message: str) -> 
     return {"notification_id": n.id, "status": "draft (not sent)", "payload": payload}
 
 
+# --------------------------------------------------------------------------- diagnosis tools
+
+
+def get_sensor_history(ctx: ToolContext, machine_id: int, days: int) -> dict:
+    from apm.analysis.data import latest_run, machine_infos
+    from apm.analysis.telemetry import load_telemetry, sensor_history
+
+    s = ctx.session
+    if s.get(Machine, machine_id) is None:
+        raise ToolError(f"Machine {machine_id} does not exist")
+    days = max(7, min(int(days), 45))
+    info = next(i for i in machine_infos(s) if i.machine_id == machine_id)
+    tel = load_telemetry(latest_run(s).telemetry_path)
+    return sensor_history(tel, info, ctx.now, days)
+
+
+def get_service_history(ctx: ToolContext, machine_id: int) -> dict:
+    s = ctx.session
+    m = s.get(Machine, machine_id)
+    if m is None:
+        raise ToolError(f"Machine {machine_id} does not exist")
+    done = s.scalars(
+        select(MaintenanceJob)
+        .where(MaintenanceJob.machine_id == machine_id, MaintenanceJob.status == JobStatus.DONE)
+        .order_by(MaintenanceJob.completed_at.desc())
+    ).all()
+    diags = s.scalars(
+        select(AgentDiagnosis).where(AgentDiagnosis.machine_id == machine_id)
+        .order_by(AgentDiagnosis.id.desc()).limit(5)
+    ).all()  # fmt: skip
+    return {
+        "machine_id": machine_id,
+        "running_hours": m.running_hours,
+        "service_interval_h": m.model.service_interval_h,
+        "installed": str(m.install_date),
+        "completed_jobs": [
+            {"completed": _fmt(j.completed_at), "type": j.job_type.value,
+             "work": (s.get(FailureMode, j.failure_mode_id).name if j.failure_mode_id
+                      else "corrective repair")}
+            for j in done
+        ],
+        "previous_diagnoses": [
+            {"created": _fmt(d.created_at), "failure_mode": d.failure_mode,
+             "confidence": d.confidence, "summary": d.summary}
+            for d in diags
+        ],
+        "note": None if done else "No completed service jobs recorded in the system yet.",
+    }  # fmt: skip
+
+
+def save_diagnosis(
+    ctx: ToolContext,
+    machine_id: int,
+    failure_mode: str,
+    agrees_with_model: bool,
+    confidence: str,
+    summary: str,
+    evidence: list[str],
+    recommended_action: str,
+    customer_summary: str,
+) -> dict:
+    s = ctx.session
+    if s.get(Machine, machine_id) is None:
+        raise ToolError(f"Machine {machine_id} does not exist")
+    codes = {fm.code for fm in s.scalars(select(FailureMode))} | {"NONE", "UNCLEAR"}
+    if failure_mode not in codes:
+        raise ToolError(f"failure_mode must be one of {sorted(codes)}")
+    if confidence not in ("low", "medium", "high"):
+        raise ToolError("confidence must be low, medium or high")
+    if not summary.strip() or not customer_summary.strip():
+        raise ToolError("summary and customer_summary must not be empty")
+    ha = latest_assessments(s).get(machine_id)
+    d = AgentDiagnosis(machine_id=machine_id, assessment_id=ha.id if ha else None,
+                       run_id=ctx.run_id, created_at=ctx.now, failure_mode=failure_mode,
+                       agrees_with_model=agrees_with_model, confidence=confidence,
+                       summary=summary.strip(), evidence=[e.strip() for e in evidence if e.strip()],
+                       recommended_action=recommended_action.strip(),
+                       customer_summary=customer_summary.strip())  # fmt: skip
+    s.add(d)
+    s.flush()
+    return {"diagnosis_id": d.id, "saved": True, "machine_id": machine_id}
+
+
+# --------------------------------------------------------------------------- priority tool
+
+MIN_FACTOR, MAX_FACTOR = 0.5, 2.0
+
+
+def adjust_priority(ctx: ToolContext, machine_id: int, factor: float, reason: str) -> dict:
+    s = ctx.session
+    if s.get(Machine, machine_id) is None:
+        raise ToolError(f"Machine {machine_id} does not exist")
+    if not MIN_FACTOR <= factor <= MAX_FACTOR:
+        raise ToolError(f"factor must be between {MIN_FACTOR} and {MAX_FACTOR}")
+    if not reason.strip():
+        raise ToolError("Give a reason; it is shown to the dispatcher")
+    for old in s.scalars(select(PriorityAdjustment).where(
+            PriorityAdjustment.machine_id == machine_id, PriorityAdjustment.active.is_(True))):
+        old.active = False  # fmt: skip
+    if abs(factor - 1.0) < 1e-9:
+        s.flush()
+        return {"machine_id": machine_id, "factor": 1.0,
+                "result": "Agent adjustment removed; the formula priority applies.",
+                "next_step": "Run run_planner to apply it."}  # fmt: skip
+    s.add(PriorityAdjustment(machine_id=machine_id, factor=round(factor, 2), reason=reason.strip(),
+                             run_id=ctx.run_id, created_at=ctx.now, active=True))  # fmt: skip
+    s.flush()
+    return {"machine_id": machine_id, "factor": round(factor, 2), "reason": reason.strip(),
+            "next_step": "Run run_planner to apply it; the factor multiplies the formula "
+                         "priority and is shown to the dispatcher with your reason."}  # fmt: skip
+
+
+FAILURE_CODES = ["BEARING_WEAR", "AIR_FILTER_CLOG", "OIL_DEGRADATION", "OIL_SEPARATOR_CLOG",
+                 "INLET_VALVE_LEAK", "MOTOR_OVERHEAT", "COOLER_FOULING", "DRYER_FAILURE",
+                 "NONE", "UNCLEAR"]  # fmt: skip
+
+
 TOOLS: list[Tool] = [
     Tool("get_fleet_overview",
          "Current state of the fleet: machines that are down, machines at risk (failure "
@@ -459,8 +619,8 @@ TOOLS: list[Tool] = [
     Tool("list_jobs",
          "Maintenance jobs ordered by priority, with schedule, technician, parts and the reason "
          "for their priority.",
-         {"status": {"type": ["string", "null"],
-                     "enum": ["proposed", "scheduled", "confirmed", None],
+         {"status": {"anyOf": [{"type": "string", "enum": ["proposed", "scheduled", "confirmed"]},
+                               {"type": "null"}],
                      "description": "Filter by status; null for all. 'proposed' = not scheduled."}},
          list_jobs),
     Tool("get_technicians",
@@ -513,6 +673,47 @@ TOOLS: list[Tool] = [
           "message": {"type": "string",
                       "description": "2-4 polite sentences to the customer's maintenance manager"}},
          draft_customer_notification, writes=True),
+    Tool("adjust_priority",
+         "Change the priority of a machine's job by a factor between 0.5 and 2.0 when context "
+         "the formula cannot see justifies it (diagnosis confidence, a customer's production "
+         "situation, repeated faults, a weak or contradicting signal). 1.0 removes your "
+         "adjustment. Applied at the next run_planner and shown to the dispatcher.",
+         {"machine_id": {"type": "integer"},
+          "factor": {"type": "number", "description": "0.5 to 2.0; 1.0 = remove adjustment"},
+          "reason": {"type": "string", "description": "One sentence for the dispatcher"}},
+         adjust_priority, writes=True),
+]  # fmt: skip
+
+DIAGNOSIS_TOOLS: list[Tool] = [
+    Tool("get_sensor_history",
+         "Daily sensor history of one machine: per signal the deviation from the machine's own "
+         "normal value (corrected for load, room temperature and service phase) and the raw "
+         "daily medians, plus running hours and fault stops.",
+         {"machine_id": {"type": "integer"},
+          "days": {"type": "integer", "description": "How many days back, 7 to 45 (21 is usual)"}},
+         get_sensor_history),
+    Tool("get_service_history",
+         "Completed service jobs and earlier agent diagnoses of one machine.",
+         {"machine_id": {"type": "integer"}}, get_service_history),
+    Tool("save_diagnosis",
+         "Store your diagnosis of one machine. It is shown on the machine page and passed to "
+         "planning and to the customer (customer_summary only).",
+         {"machine_id": {"type": "integer"},
+          "failure_mode": {"type": "string", "enum": FAILURE_CODES,
+                           "description": "Most likely developing fault, NONE or UNCLEAR"},
+          "agrees_with_model": {"type": "boolean",
+                                "description": "Agree with the ML model's failure mode?"},
+          "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
+          "summary": {"type": "string",
+                      "description": "2-4 sentences for the technician: what is happening and why"},
+          "evidence": {"type": "array", "items": {"type": "string"},
+                       "description": "2-5 short facts from the data, with numbers"},
+          "recommended_action": {"type": "string",
+                                 "description": "What the technician should do or check on site"},
+          "customer_summary": {"type": "string",
+                               "description": "1-2 plain sentences for the customer, no internal "
+                                              "costs or priorities"}},
+         save_diagnosis, writes=True),
 ]  # fmt: skip
 
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}

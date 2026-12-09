@@ -176,3 +176,24 @@ pre.tool { white-space: pre-wrap; font-size: 11px; background: var(--page); padd
 .cal .op { position: absolute; top: 0; bottom: 0; background: var(--series-1-wash); border-top: 1px solid var(--series-1); }
 .cal .svc { position: absolute; top: -3px; bottom: -3px; background: var(--series-1); border-radius: 2px; }
 select, input[type="date"] { font: inherit; padding: 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--text-primary); }
+
+/* agents */
+.tag.agent { border-color: var(--series-1); color: var(--series-1); font-weight: 600; cursor: help; }
+.tag.conf-high { border-color: var(--good); color: var(--good); }
+.tag.conf-low { border-color: var(--serious); color: var(--serious); }
+.timeline { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow: auto; }
+.tl-item { border-left: 3px solid var(--grid); padding-left: 10px; }
+.tl-child { margin: 6px 0 0 14px; padding-left: 10px; border-left: 2px dashed var(--grid); }
+.tl-line { padding: 4px 6px; border-radius: 4px; }
+.tl-text { margin-top: 2px; color: var(--text-secondary); }
+.tl-state { font-size: 12px; margin-left: auto; color: var(--text-secondary); }
+.tl-state.running { color: var(--serious); font-weight: 600; }
+.tl-state.error { color: var(--critical); font-weight: 600; }
+.tl-state.done { color: var(--good-text); }
+.pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); margin-right: 5px; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+button.link { background: none; border: none; padding: 0 6px; color: var(--series-1); text-decoration: underline; cursor: pointer; }
+.chat { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; margin-bottom: 10px; }
+.chat .msg { padding: 8px 10px; border-radius: 8px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+.chat .msg.user { align-self: flex-end; background: var(--series-1); color: white; }
+.chat .msg.assistant { align-self: flex-start; background: var(--page); }

@@ -16,7 +16,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apm import connected_care as cc
-from apm.agents.tools import ToolContext, ToolError, draft_customer_notification
+from apm.agents.tools import (
+    ToolContext,
+    ToolError,
+    draft_customer_notification,
+    latest_diagnosis,
+)
 from apm.catalog import applicable_failure_modes
 from apm.db.models import (
     BlackoutWindow,
@@ -46,6 +51,15 @@ class RescheduleIn(BaseModel):
     unavailable_to: date | None = None
 
 
+class ChatTurn(BaseModel):
+    role: str  # user | assistant
+    text: str
+
+
+class ChatIn(BaseModel):
+    messages: list[ChatTurn]
+
+
 class BlackoutIn(BaseModel):
     start_date: date
     end_date: date
@@ -61,7 +75,15 @@ def _midnight(d: date) -> datetime:
     return datetime.combine(d, datetime.min.time())
 
 
-def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemetry_of) -> APIRouter:
+def customer_router(
+    db: Callable,
+    now_of: Callable[[Session], datetime],
+    telemetry_of,
+    triggers=None,
+    new_agent: Callable | None = None,
+) -> APIRouter:
+    """``triggers``: agent trigger queue (reschedules are handed to the agent when automatic
+    runs are on). ``new_agent(session)``: creates an agent for the customer chat."""
     r = APIRouter(prefix="/api/customer")
 
     def get_customer(s: Session, cid: int) -> Customer:
@@ -120,11 +142,13 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
             issue = None
             if ha and ha.failure_mode_id and (ha.p_failure_30d >= 0.5 or job):
                 issue = modes[ha.failure_mode_id]
+            d = latest_diagnosis(s, m.id)
+            note = d.customer_summary if d and kind != "good" else None
             rows.append({
                 "machine_id": m.id, "model": m.model.name, "serial": m.serial,
                 "site": m.site.city, "usage_pattern": m.usage_schedule.pattern,
                 "health": ha.health_score if ha else None, "state": state, "state_kind": kind,
-                "issue": issue,
+                "issue": issue, "agent_note": note,
                 "availability_30d": avail["per_machine"].get(m.id),
                 "next_visit": None if not job else {
                     "job_id": job.id, "start": job.scheduled_start.isoformat(),
@@ -249,6 +273,23 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
         new_job = s.scalars(select(MaintenanceJob).where(
             MaintenanceJob.machine_id == machine.id,
             MaintenanceJob.status == JobStatus.SCHEDULED)).first()  # fmt: skip
+        span = f"{first:%d.%m.}{'' if last == first else f' to {last:%d.%m.}'}"
+        if triggers is not None and triggers.enabled:
+            # The coordinator reviews the new plan and writes the new proposal itself.
+            s.commit()
+            new = (f"The re-plan moved it to {new_job.scheduled_start:%a %d.%m. %H:%M} "
+                   f"(job {new_job.id})." if new_job else "The re-plan found no slot this week.")
+            triggers.fire("customer_reschedule",
+                          f"{c.name} declined the proposed slot for machine {machine.id} "
+                          f"(reason: {body.reason}); they cannot have maintenance {span}. A strict "
+                          f"blocked period was recorded and the week re-planned. {new} Review "
+                          "the plan and priorities, then draft the customer notification for "
+                          "the new slot, explaining the change.")  # fmt: skip
+            return {"status": "reschedule_requested",
+                    "new_slot": new_job.scheduled_start.isoformat() if new_job else None,
+                    "message": "Thank you. Our planning agent is preparing a new proposal; you "
+                               "will be notified once our service team has confirmed it.",
+                    "agent_triggered": True}  # fmt: skip
         if new_job is None:
             return {
                 "status": "reschedule_requested",
@@ -266,6 +307,27 @@ def customer_router(db: Callable, now_of: Callable[[Session], datetime], telemet
         return {"status": "reschedule_requested", "new_slot": new_job.scheduled_start.isoformat(),
                 "message": "A new slot has been proposed; you will be notified once our service "
                            "team has confirmed it."}  # fmt: skip
+
+    # ------------------------------------------------------------------ chat
+
+    @r.post("/{cid}/chat")
+    def chat(cid: int, body: ChatIn, s: Session = Depends(db)) -> dict:
+        c = get_customer(s, cid)
+        if new_agent is None:
+            raise HTTPException(503, "The assistant is not available")
+        history = [{"role": m.role, "text": m.text} for m in body.messages
+                   if m.role in ("user", "assistant") and m.text.strip()]  # fmt: skip
+        if not history or history[-1]["role"] != "user":
+            raise HTTPException(400, "The last message must be from you")
+        try:
+            agent = new_agent(s)
+            sub_model = agent.sub_agent().model
+            agent.model, agent.effort, agent.trigger = sub_model, "low", "customer_portal"
+            result = agent.customer_chat(c.id, history)
+        except Exception as e:  # missing credentials, network, API errors
+            msg = f"The assistant could not answer: {type(e).__name__}: {e}"
+            raise HTTPException(502, msg) from e
+        return {"reply": result.text, "run_id": result.run_id}
 
     # ------------------------------------------------------------------ settings
 

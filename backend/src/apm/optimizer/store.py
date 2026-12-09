@@ -101,3 +101,5 @@ def _fill(row: MaintenanceJob, job: PlanningJob, fm_id, problem: Problem, plan: 
         f" Parts missing: {', '.join(job.shortages)}." if job.shortages else ""
     )
     row.needs_customer_approval = bool(v and v.day in job.blocked_days)
+    row.agent_factor = job.agent_factor
+    row.agent_reason = job.agent_reason

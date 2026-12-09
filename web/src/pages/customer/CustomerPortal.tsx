@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { chf, customerApi, PATTERN_LABELS, pct, type CustomerNotification } from "../../api";
+import { chf, customerApi, PATTERN_LABELS, pct, type ChatMessage, type CustomerNotification } from "../../api";
 import { Loading, StatTile, Status, useData } from "../../components/common";
 import { CustomerCalendarPage } from "./CustomerCalendar";
 import { CustomerSavings } from "./CustomerSavings";
@@ -103,7 +103,7 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
                 <td>#{m.machine_id} {m.model}<div className="muted small">Serial {m.serial}</div></td>
                 <td>{m.site}</td>
                 <td><Status kind={m.state_kind}>{m.state}</Status>{m.health != null && <div className="muted small">health score {Math.round(m.health)}</div>}</td>
-                <td>{m.issue ?? "–"}</td>
+                <td>{m.issue ?? "–"}{m.agent_note && <div className="muted small" style={{ maxWidth: 320 }}>{m.agent_note}</div>}</td>
                 <td>{m.next_visit ? <>{fmt(m.next_visit.start)}<div className="muted small">{m.next_visit.status === "confirmed" ? "confirmed" : "proposed"}</div></> : "–"}</td>
                 <td className="num">{pct(m.availability_30d)}</td>
                 <td className="small">{PATTERN_LABELS[m.usage_pattern] ?? m.usage_pattern}</td>
@@ -112,7 +112,47 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
           </tbody>
         </table>
       </div>
+      <Assistant cid={cid} />
     </>
+  );
+}
+
+function Assistant({ cid }: { cid: number }) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const send = async () => {
+    const next: ChatMessage[] = [...messages, { role: "user", text: draft.trim() }];
+    setMessages(next);
+    setDraft("");
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await customerApi.chat(cid, next);
+      setMessages([...next, { role: "assistant", text: r.reply }]);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h2>Ask the Connected Care assistant</h2>
+      <p className="muted small">Questions about your machines and service visits. Requests to change a date go to our service team, who confirm them.</p>
+      {messages.length > 0 && (
+        <div className="chat">
+          {messages.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.text}</div>)}
+          {busy && <div className="msg assistant muted">…</div>}
+        </div>
+      )}
+      <form className="row" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !busy) send(); }}>
+        <input type="text" value={draft} placeholder="e.g. Why does compressor 12 need a visit? Can it move to Friday?" onChange={(e) => setDraft(e.target.value)} />
+        <button className="primary" type="submit" disabled={busy || !draft.trim()}>{busy ? "Thinking…" : "Send"}</button>
+      </form>
+      {err && <p className="error">{err}</p>}
+    </div>
   );
 }
 

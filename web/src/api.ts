@@ -78,6 +78,21 @@ export type Job = {
   needs_customer_approval: boolean;
   parts: { sku: string; qty: number; available: boolean }[];
   reason: string;
+  agent_factor: number | null;
+  agent_reason: string | null;
+};
+
+export type Diagnosis = {
+  failure_mode: string;
+  agrees_with_model: boolean;
+  confidence: "low" | "medium" | "high";
+  summary: string;
+  evidence: string[];
+  recommended_action: string;
+  customer_summary: string;
+  created_at: string;
+  run_id: number | null;
+  is_current: boolean;
 };
 
 export type MachineDetail = {
@@ -108,6 +123,7 @@ export type MachineDetail = {
     explanation: string | null;
     model: string;
   };
+  agent_diagnosis: Diagnosis | null;
   upcoming_blackouts: { start: string; end: string; reason: string }[];
   jobs: Job[];
 };
@@ -189,6 +205,19 @@ export type Inbox = {
     expected_delivery: string | null;
   }[];
   blackout_exceptions: { job_id: number; machine_id: number; start: string | null; reason: string }[];
+  requests: DispatcherRequest[];
+};
+
+export type DispatcherRequest = {
+  request_id: number;
+  created_at: string;
+  source: string;
+  customer: string;
+  machine_id: number | null;
+  text: string;
+  preferred_dates: string | null;
+  status: "open" | "handed_to_agent";
+  run_id: number | null;
 };
 
 export type AgentRun = {
@@ -201,6 +230,12 @@ export type AgentRun = {
   input_tokens: number;
   output_tokens: number;
   final_text: string | null;
+  role: string;
+  trigger: string;
+  parent_id: number | null;
+  running: boolean;
+  task: string;
+  tool_count: number;
   actions?: { seq: number; tool: string; input: Record<string, unknown>; output: string; is_error: boolean }[];
 };
 
@@ -235,10 +270,14 @@ export const api = {
     request(`/api/notifications/${id}/${action}`, { method: "POST" }),
   decideOrder: (id: number, action: "approve" | "reject") =>
     request(`/api/purchase-orders/${id}/${action}`, { method: "POST" }),
-  agentRuns: () => request<AgentRun[]>("/api/agent/runs"),
+  agentRuns: () => request<AgentRun[]>("/api/agent/runs?limit=60"),
   agentRun: (id: number) => request<AgentRun>(`/api/agent/runs/${id}`),
+  agentStatus: () => request<{ triggers_enabled: boolean; queued: number; running: number[]; last_error: string | null }>("/api/agent/status"),
+  diagnose: (machineId: number) => request<{ queued: boolean }>(`/api/machines/${machineId}/diagnose`, { method: "POST" }),
+  decideRequest: (id: number, action: "agent" | "done") => request(`/api/requests/${id}/${action}`, { method: "POST" }),
+  // weekly-plan / event are queued (returns {queued: true}); ask answers directly with the run.
   runAgent: (kind: "weekly-plan" | "event" | "ask", text?: string) =>
-    request<AgentRun>(`/api/agent/${kind}`, {
+    request<AgentRun & { queued?: boolean }>(`/api/agent/${kind}`, {
       method: "POST",
       body: text === undefined ? undefined : JSON.stringify({ text }),
     }),
@@ -278,6 +317,7 @@ export type CustomerOverview = {
     state: string;
     state_kind: "good" | "warning" | "serious" | "critical";
     issue: string | null;
+    agent_note: string | null;
     availability_30d: number | null;
     next_visit: null | { job_id: number; start: string; end: string; status: string };
   }[];
@@ -346,16 +386,20 @@ export const customerApi = {
   notifications: (cid: number) => request<CustomerNotification[]>(`/api/customer/${cid}/notifications`),
   accept: (cid: number, nid: number) => request(`/api/customer/${cid}/notifications/${nid}/accept`, { method: "POST" }),
   reschedule: (cid: number, nid: number, body: { reason: string; unavailable_from?: string; unavailable_to?: string }) =>
-    request<{ status: string; new_slot: string | null; message: string }>(`/api/customer/${cid}/notifications/${nid}/reschedule`, {
+    request<{ status: string; new_slot: string | null; message: string; agent_triggered?: boolean }>(`/api/customer/${cid}/notifications/${nid}/reschedule`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
   addBlackout: (cid: number, body: { start_date: string; end_date: string; reason: string; machine_id: number | null }) =>
     request(`/api/customer/${cid}/blackouts`, { method: "POST", body: JSON.stringify(body) }),
   deleteBlackout: (cid: number, bid: number) => request(`/api/customer/${cid}/blackouts/${bid}`, { method: "DELETE" }),
+  chat: (cid: number, messages: ChatMessage[]) =>
+    request<{ reply: string; run_id: number }>(`/api/customer/${cid}/chat`, { method: "POST", body: JSON.stringify({ messages }) }),
   setUsage: (cid: number, mid: number, pattern: string) =>
     request(`/api/customer/${cid}/machines/${mid}/usage`, { method: "PUT", body: JSON.stringify({ pattern }) }),
 };
+
+export type ChatMessage = { role: "user" | "assistant"; text: string };
 
 export const completeJob = (id: number) => request(`/api/jobs/${id}/complete`, { method: "POST" });
 

@@ -174,10 +174,14 @@ def build_problem(
 
     modes = {fm.code: fm for fm in session.scalars(select(FailureMode))}
     blackouts = session.scalars(select(BlackoutWindow)).all()
+    assessments_given = assessments is not None
     if assessments is None:
         assessments = assessments_from_db(session)
     # Jobs the customer already confirmed are fixed appointments: no new job for those
     # machines, and the planner routes around them.
+    # Agent priority adjustments apply to live planning only, not to replays of past
+    # weeks (benchmark / evaluation pass their own assessments).
+    adjustments = {} if assessments_given else active_adjustments(session)
     confirmed = confirmed_jobs(session, plan_start, horizon_days)
     committed = {j.machine_id for j in confirmed}
     candidates = []
@@ -232,6 +236,11 @@ def build_problem(
                 f"{fm.name}: P(failure) {ha.p_fail_7d:.0%} in 7 d, {ha.p_fail_30d:.0%} in 30 d; "
                 f"a breakdown would cost ~{impact:,.0f} CHF ({who})."
             )
+        factor, agent_reason = adjustments.get(m.id, (1.0, None))
+        if factor != 1.0:
+            priority *= factor
+            waiting *= factor
+            reason += f" Agent priority ×{factor:.2f}: {agent_reason}"
         code_red = m.criticality == 3 and (down or ha.p_fail_7d >= 0.6)
         deadline = None
         if rul is not None and not down and rul < horizon_days:
@@ -247,7 +256,7 @@ def build_problem(
             rul_days=rul, impact_chf=impact, priority_chf=priority,
             waiting_cost_per_min=waiting, production_loss_per_min=loss_per_min,
             is_code_red=code_red, machine_down=down, reason=reason,
-            hard_blocked_days=frozenset(hard),
+            hard_blocked_days=frozenset(hard), agent_factor=factor, agent_reason=agent_reason,
         ))  # fmt: skip
 
     reserve_parts(session, jobs)
@@ -255,6 +264,18 @@ def build_problem(
     jobs.sort(key=lambda j: -j.priority_chf)
     return Problem(plan_start, horizon_days, jobs, techs,
                    build_shifts(techs, plan_start, horizon_days))  # fmt: skip
+
+
+def active_adjustments(session: Session) -> dict[int, tuple[float, str]]:
+    """Active agent priority factors per machine (latest wins)."""
+    from apm.db.models import PriorityAdjustment
+
+    rows = session.scalars(
+        select(PriorityAdjustment)
+        .where(PriorityAdjustment.active.is_(True))
+        .order_by(PriorityAdjustment.id)
+    ).all()
+    return {r.machine_id: (r.factor, r.reason) for r in rows}
 
 
 def confirmed_jobs(session: Session, plan_start: datetime, days: int) -> list[MaintenanceJob]:

@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, dateTime, chf, pct } from "../api";
+import { api, dateTime, chf, pct, type Diagnosis } from "../api";
 import { LineChart } from "../components/charts";
 import { HealthStatus, Loading, StatTile, Tier, useData } from "../components/common";
 
@@ -11,7 +12,18 @@ const UNITS: Record<string, string> = {
 
 export function Machine() {
   const id = Number(useParams().id);
-  const { data, error } = useData(() => Promise.all([api.machine(id), api.telemetry(id, 21)]), [id]);
+  const { data, error, reload } = useData(() => Promise.all([api.machine(id), api.telemetry(id, 21)]), [id]);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  // After "Diagnose", poll until a newer diagnosis is stored.
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(reload, 4000);
+    return () => clearInterval(t);
+  }, [waiting, reload]);
+  useEffect(() => {
+    const d = data?.[0].agent_diagnosis;
+    if (waiting && d && d.created_at + d.run_id !== waiting) setWaiting(null);
+  }, [data, waiting]);
   if (!data) return <Loading error={error} />;
   const [m, t] = data;
   const a = m.assessment;
@@ -34,7 +46,15 @@ export function Machine() {
 
       <div className="grid cols-2" style={{ marginBottom: 16 }}>
         <div className="card">
-          <h2>Assessment</h2>
+          <div className="card-head">
+            <h2>Agent diagnosis</h2>
+            <button disabled={!!waiting} onClick={async () => {
+              setWaiting(m.agent_diagnosis ? m.agent_diagnosis.created_at + m.agent_diagnosis.run_id : "none");
+              await api.diagnose(m.machine_id);
+            }}>{waiting ? "Diagnosing…" : m.agent_diagnosis ? "Diagnose again" : "Diagnose with agent"}</button>
+          </div>
+          {m.agent_diagnosis ? <DiagnosisView d={m.agent_diagnosis} /> : <p className="muted">No agent diagnosis yet. The diagnosis agent reads the sensor history and compares it with the model.</p>}
+          <h2 style={{ marginTop: 16 }}>Model output</h2>
           <p>{a?.explanation ?? "No assessment yet."}</p>
           <p className="muted small">Model: {a?.model ?? "–"}</p>
           {m.upcoming_blackouts.length > 0 && (
@@ -52,7 +72,7 @@ export function Machine() {
               <tbody>
                 {m.jobs.map((j) => (
                   <tr key={j.job_id}>
-                    <td>{j.failure_mode}{j.code_red && <> <span className="tag red">CODE RED</span></>}<div className="muted small">{j.reason}</div></td>
+                    <td>{j.failure_mode}{j.code_red && <> <span className="tag red">CODE RED</span></>}{j.agent_factor && <> <span className="tag agent" title={j.agent_reason ?? ""}>agent ×{j.agent_factor.toFixed(2)}</span></>}<div className="muted small">{j.reason}</div></td>
                     <td>{j.status}</td>
                     <td>{dateTime(j.scheduled_start)}</td>
                     <td>{j.technician ?? "–"}</td>
@@ -72,6 +92,29 @@ export function Machine() {
                      title={`${t.labels[sig]}${UNITS[sig] ? ` (${UNITS[sig]})` : ""}`} />
         ))}
       </div>
+    </>
+  );
+}
+
+const FM_LABELS: Record<string, string> = {
+  BEARING_WEAR: "Bearing wear", AIR_FILTER_CLOG: "Clogged air filter", OIL_DEGRADATION: "Lubricant degradation",
+  OIL_SEPARATOR_CLOG: "Clogged oil separator", INLET_VALVE_LEAK: "Inlet valve fault", MOTOR_OVERHEAT: "Motor overheating",
+  COOLER_FOULING: "Cooler fouling", DRYER_FAILURE: "Dryer fault", NONE: "No developing fault", UNCLEAR: "Unclear",
+};
+
+function DiagnosisView({ d }: { d: Diagnosis }) {
+  return (
+    <>
+      <div className="row" style={{ gap: 8, marginBottom: 6 }}>
+        <strong>{FM_LABELS[d.failure_mode] ?? d.failure_mode}</strong>
+        <span className={`tag conf-${d.confidence}`}>{d.confidence} confidence</span>
+        <span className="tag">{d.agrees_with_model ? "agrees with model" : "differs from model"}</span>
+        {!d.is_current && <span className="tag">older than latest assessment</span>}
+      </div>
+      <p>{d.summary}</p>
+      {d.evidence.length > 0 && <ul className="small">{d.evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
+      <p><strong>On site:</strong> {d.recommended_action}</p>
+      <p className="small muted">Customer wording: “{d.customer_summary}” · {new Date(d.created_at).toLocaleDateString("en-GB")}{d.run_id ? ` · run ${d.run_id}` : ""}</p>
     </>
   );
 }

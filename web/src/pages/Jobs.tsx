@@ -51,6 +51,7 @@ export function Jobs() {
                   <td>
                     {j.failure_mode} {j.code_red && <span className="tag red">CODE RED</span>}
                     {j.needs_customer_approval && <> <span className="tag">blackout: needs customer OK</span></>}
+                    {j.agent_factor && <> <span className="tag agent" title={j.agent_reason ?? ""}>agent ×{j.agent_factor.toFixed(2)}</span></>}
                     <div className="muted small" style={{ maxWidth: 420 }}>{j.reason}</div>
                   </td>
                   <td className="num">{chf(j.priority_chf)}</td>

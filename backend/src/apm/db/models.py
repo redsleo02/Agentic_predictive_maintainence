@@ -365,6 +365,9 @@ class MaintenanceJob(Base):
     needs_customer_approval: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Priority factor set by the planning agent (1.0 = formula unchanged) and its reason.
+    agent_factor: Mapped[float] = mapped_column(Float, default=1.0)
+    agent_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class JobPart(Base):
@@ -469,7 +472,12 @@ class AgentRun(Base):
     __tablename__ = "agent_run"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str] = mapped_column(String(30))  # weekly_plan | event | ask
+    kind: Mapped[str] = mapped_column(String(30))  # weekly_plan | event | ask | ...
+    # coordinator | diagnosis | parts | customer_comms | customer_chat
+    role: Mapped[str] = mapped_column(String(30), default="coordinator")
+    # What started the run: manual | customer_reschedule | parts_delivery | assessment | ...
+    trigger: Mapped[str] = mapped_column(String(30), default="manual")
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("agent_run.id"))
     task: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(String(50))
     started_at: Mapped[datetime] = mapped_column(DateTime)
@@ -500,6 +508,55 @@ class AgentAction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
     run: Mapped[AgentRun] = relationship(back_populates="actions")
+
+
+class AgentDiagnosis(Base):
+    """Diagnosis written by the diagnosis agent from the sensor history of one machine."""
+
+    __tablename__ = "agent_diagnosis"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    machine_id: Mapped[int] = mapped_column(ForeignKey("machine.id"), index=True)
+    assessment_id: Mapped[int | None] = mapped_column(ForeignKey("health_assessment.id"))
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("agent_run.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    failure_mode: Mapped[str] = mapped_column(String(50))  # code, NONE or UNCLEAR
+    agrees_with_model: Mapped[bool] = mapped_column(Boolean)
+    confidence: Mapped[str] = mapped_column(String(10))  # low | medium | high
+    summary: Mapped[str] = mapped_column(Text)  # for the technician / dispatcher
+    evidence: Mapped[list[str]] = mapped_column(JSON)
+    recommended_action: Mapped[str] = mapped_column(Text)
+    customer_summary: Mapped[str] = mapped_column(Text)  # plain wording for the customer
+
+
+class PriorityAdjustment(Base):
+    """Bounded change of a machine's job priority by the planning agent, with its reason."""
+
+    __tablename__ = "priority_adjustment"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    machine_id: Mapped[int] = mapped_column(ForeignKey("machine.id"), index=True)
+    factor: Mapped[float] = mapped_column(Float)
+    reason: Mapped[str] = mapped_column(Text)
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("agent_run.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class DispatcherRequest(Base):
+    """A request for the dispatcher, e.g. forwarded by the customer chat agent."""
+
+    __tablename__ = "dispatcher_request"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    source: Mapped[str] = mapped_column(String(30))  # customer_chat
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"))
+    machine_id: Mapped[int | None] = mapped_column(ForeignKey("machine.id"))
+    text: Mapped[str] = mapped_column(Text)
+    preferred_dates: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open | handed_to_agent | done
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("agent_run.id"))
 
 
 class PlanRun(Base):

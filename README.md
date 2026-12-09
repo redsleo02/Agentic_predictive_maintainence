@@ -44,6 +44,10 @@ All eight phases of the [roadmap](docs/roadmap.md) are implemented. For the pres
 
 Needs Python 3.11+, [uv](https://docs.astral.sh/uv/) and, for the portal, Node.js 22 (or 20.19+).
 
+If the repo sits in an iCloud-synced folder (e.g. Desktop), keep the virtual environment
+outside it, otherwise Python loads very slowly:
+`export UV_PROJECT_ENVIRONMENT=~/.venvs/aerocomp-apm`.
+
 ```bash
 cd backend
 uv sync
@@ -126,17 +130,37 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 
 ## Agent (Phase 4)
 
-A maintenance coordination agent on Claude (`claude-opus-5-5`, Messages API with tool use).
-It uses the system above through tools (fleet overview, machine details, jobs, technicians,
+A team of Claude agents (Messages API with tool use). A **coordinator** (`claude-opus-5-5`)
+uses the system above through tools (fleet overview, machine details, jobs, technicians,
 parts, re-plan, record absences and customer blackouts, propose purchase orders, draft
-customer notifications) and writes a briefing for the dispatcher.
+customer notifications, **adjust priorities**) and writes a briefing for the dispatcher. It
+delegates to specialist sub-agents (`claude-sonnet-5-5`, low effort; `APM_CLAUDE_SUBAGENT_MODEL`):
+
+| Agent | Does | Stores |
+| --- | --- | --- |
+| Diagnosis | reads the corrected sensor history and service history, compares with the ML model | `agent_diagnosis`: failure mode, confidence, evidence, on-site action, customer wording |
+| Parts | checks stock and lead times, runs parts planning | purchase order proposals |
+| Communication | drafts customer notifications from the diagnoses | notification drafts |
+| Customer assistant | chat in the customer portal, scoped to that customer | `dispatcher_request` (forwarded requests) |
+
+- **Agentic prioritisation:** the coordinator reviews the formula ranking (risk × impact ×
+  contract) against what the formula cannot see and sets a factor 0.5–2.0 with a reason
+  (`priority_adjustment`). The planner applies it; jobs show "agent ×f" with the reason.
+- **Event triggers:** a customer declining a slot, an SAP delivery for waiting jobs, and a
+  customer request handed over by the dispatcher start the coordinator automatically in a
+  background worker (`APM_AGENT_TRIGGERS=0` switches this off). `apm assess --agent` lets it
+  react to a new assessment. The *Agent & approvals* page shows the live timeline of runs and
+  sub-runs.
 
 ```bash
-export ANTHROPIC_API_KEY=...        # your Anthropic API key
+ant auth login                      # once: browser sign-in (brew install anthropics/tap/ant)
+                                    # or: export ANTHROPIC_API_KEY=...
 uv run apm agent weekly-plan        # plan the week, handle parts, draft notifications, brief
 uv run apm agent event "Felix Richter called in sick for Tuesday"
 uv run apm agent event "Brauerei Talblick rejects Wednesday, they have a big order until Friday"
 uv run apm agent ask "Why is machine 19 at the top of the list?"   # read-only
+uv run apm agent diagnose 2 7       # diagnosis agent for machines 2 and 7
+uv run apm assess --agent           # new assessment, then the coordinator reacts
 uv run apm agent log                # every tool call of the last run
 ```
 
