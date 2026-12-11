@@ -331,7 +331,11 @@ def run_predictive(
         pred = model.predict(rows, explain_rows=False)
         frame = pd.concat([rows[["machine_id", "down_now"]], pred], axis=1)
         frame.loc[frame.down_now, ["failure_mode"]] = "DOWN"
-        assessments = [a for a in assessments_from_frame(frame) if not a.down]
+        # A machine visited since Friday has no sensor data yet that shows the repair (many
+        # plants stand still at the weekend), so its assessment is outdated.
+        recent = {v.machine_id for v in visits if v.start >= monday - pd.Timedelta(days=3)}
+        assessments = [a for a in assessments_from_frame(frame)
+                       if not a.down and a.machine_id not in recent]  # fmt: skip
         problem = build_problem(fs.session, monday.to_pydatetime(), 6, threshold, assessments)
         if problem.jobs:
             plan = solve(problem, time_limit_s)

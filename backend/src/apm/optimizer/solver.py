@@ -7,13 +7,13 @@
   (no production loss), or *production*: any time, but the machine is stopped and the
   lost production is charged. Machines that are already down have one variant.
   The variants of a job form a disjunction: at most one is visited, and skipping the job
-  costs its priority (the expected loss of not handling it this week).
+  costs its ``skip_cost`` (the expected loss of not handling it this week).
 - **Hard constraints**: technician skill, absences, customer blackout days (except Code
   Red, which then needs the customer's OK), part availability, working hours (overtime
   until 19:00 on weekdays).
 - **Objective** (CHF, minimised): travel + overtime + Saturday premiums + production loss
-  + risk of waiting (a cost per minute until the job starts, from the job's priority and
-  remaining useful life) + priority of skipped jobs.
+  + risk of waiting (a cost per minute until the job starts: chance of a breakdown during
+  the wait x its cost) + skip cost of skipped jobs.
 """
 
 from __future__ import annotations
@@ -149,7 +149,7 @@ def solve(problem: Problem, time_limit_s: int = 10, name: str = "optimized") -> 
                         cumul.RemoveInterval(b1 + 1, a2 - 1)
             waiting = max(1, int(round(job.waiting_cost_per_min * CENTS)))
             time_dim.SetCumulVarSoftUpperBound(index, 0, waiting)
-        penalty = job.priority_chf * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
+        penalty = job.skip_cost * (CODE_RED_PENALTY_FACTOR if job.is_code_red else 1)
         if job.fixed:
             penalty = FIXED_PENALTY_CHF  # a confirmed appointment is kept whenever feasible
         routing.AddDisjunction(

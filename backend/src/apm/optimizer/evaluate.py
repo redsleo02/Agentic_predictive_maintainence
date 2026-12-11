@@ -113,6 +113,6 @@ def score_plan(problem: Problem, plan: Plan) -> PlanScore:
         production_loss=loss,
         waiting_risk_cost=waiting,
         # Same as the solver's skip penalty: expected loss of not handling the job.
-        unscheduled_risk_cost=sum(jobs[k].priority_chf for k in plan.unscheduled if k in jobs),
+        unscheduled_risk_cost=sum(jobs[k].skip_cost for k in plan.unscheduled if k in jobs),
         priority_served=sum(jobs[k].priority_chf for k in planned) / total_priority,
     )

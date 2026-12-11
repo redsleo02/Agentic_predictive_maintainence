@@ -42,6 +42,8 @@ def main(argv: list[str] | None = None) -> None:
     sim.add_argument("--freq-minutes", type=int, default=60)
     sim.add_argument("--seed", type=int, default=42)
     sim.add_argument("--out-dir", default="data")
+    sim.add_argument("--scenario", choices=["pitch"], default=None,
+                     help="Add scripted faults for a busy demo week (needs --seed 2)")  # fmt: skip
 
     ev = sub.add_parser("evaluate", help="Back-test analyzers on the latest simulation run")
     ev.add_argument("--train-days", type=int, default=240, help="Days of history for training")
@@ -152,6 +154,7 @@ def main(argv: list[str] | None = None) -> None:
                 freq_minutes=args.freq_minutes,
                 seed=args.seed,
                 out_dir=args.out_dir,
+                scenario=args.scenario,
             )
         events = result.events
         past = [e for e in events if e.failure < ref]

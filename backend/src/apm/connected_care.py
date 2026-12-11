@@ -17,7 +17,7 @@ CONNECTED_CARE_FEE = 4_000  # per machine and year: monitoring, predictive servi
 
 # Closed-loop evaluation, per machine and year: mean of four simulated fleets (seeds 1, 2, 7, 42)
 BREAKDOWNS_PER_YEAR_WITHOUT = 1.66
-BREAKDOWNS_PER_YEAR_WITH = 0.31
+BREAKDOWNS_PER_YEAR_WITH = 0.33
 # Production hours a 24/7 machine loses to planned visits per year: most visits fit into low-load
 # periods or run on the backup compressor (machines with idle time: proportionally less)
 PLANNED_STOP_H_PER_YEAR_24_7 = 2.0

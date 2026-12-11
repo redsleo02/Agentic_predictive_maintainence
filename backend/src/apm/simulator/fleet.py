@@ -26,6 +26,7 @@ from apm.simulator.machine import (
     schedule_mask,
     simulate_machine,
 )
+from apm.simulator.scenario import SCENARIOS, apply_scenario
 
 
 @dataclass
@@ -72,13 +73,18 @@ def run_fleet(
     freq_minutes: int = 60,
     seed: int = 42,
     out_dir: Path | str = "data",
+    scenario: str | None = None,
 ) -> FleetResult:
     """Simulate telemetry for [reference_date - history_days, reference_date).
 
     Failure events are drawn up to ``reference_date + lookahead_days`` so that the
     fleet contains machines that are degrading "now" and will fail in the future.
     Telemetry is written to Parquet; ground-truth events go to ``simulated_failure``.
+    ``scenario``: name of a presentation scenario with scripted faults (``scenario.py``).
     """
+    script = SCENARIOS[scenario] if scenario else None
+    if script and seed != script.seed:
+        raise ValueError(f"Scenario {scenario!r} needs fleet seed {script.seed}, not {seed}")
     start = reference_date - timedelta(days=history_days)
     lookahead_end = reference_date + timedelta(days=lookahead_days)
     freq = f"{freq_minutes}min"
@@ -92,6 +98,8 @@ def run_fleet(
         rng = np.random.default_rng([seed, spec.machine_id])
         sched_full = schedule_mask(full_index, spec.weekly_hours, spec.usage_pattern)
         events = sample_events(spec, start, lookahead_end, sched_full.sum() * step_h, rng)
+        if script:
+            events = apply_scenario(script, spec, events, reference_date)
 
         # Running hours in the DB refer to the reference date; back-calculate the start.
         sched_hist = sched_full[: len(index)]
@@ -105,7 +113,8 @@ def run_fleet(
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stamp = reference_date.strftime("%Y%m%d")
-    path = out / f"telemetry_{stamp}_seed{seed}.parquet"
+    suffix = f"_{scenario}" if scenario else ""
+    path = out / f"telemetry_{stamp}_seed{seed}{suffix}.parquet"
     telemetry.to_parquet(path, index=False)
 
     mode_ids = {fm.code: fm.id for fm in session.scalars(select(FailureMode))}

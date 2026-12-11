@@ -5,16 +5,16 @@
 | KPI (sum over all weeks) | optimized | naive |
 |---|---|---|
 | Jobs scheduled | 43 / 43 | 43 / 43 |
-| Breakdowns prevented by planned visits | 35 | 35 |
+| Breakdowns prevented by planned visits | 34 | 35 |
 | Code Red jobs scheduled | 5 / 5 | 5 / 5 |
-| Predictive visits in idle windows (mean share) | 2% | 0% |
-| Production stop for maintenance (h) | 75.0 | 78.0 |
-| Travel (km) | 4,303 | 4,999 |
-| Service cost: travel + overtime + Saturday (CHF) | 6,351 | 7,254 |
-| Production loss from maintenance (CHF) | 94,010 | 95,510 |
-| Risk cost of waiting (CHF) | 82,493 | 89,040 |
+| Predictive visits in idle windows (mean share) | 16% | 0% |
+| Production stop for maintenance (h) | 64.0 | 78.0 |
+| Travel (km) | 4,115 | 4,999 |
+| Service cost: travel + overtime + Saturday (CHF) | 7,204 | 7,254 |
+| Production loss from maintenance (CHF) | 87,410 | 95,510 |
+| Risk cost of waiting (CHF) | 31,660 | 31,116 |
 | Risk cost of unscheduled jobs (CHF) | 0 | 0 |
-| **Total expected cost (CHF)** | **182,855** | **191,804** |
+| **Total expected cost (CHF)** | **126,273** | **133,879** |
 
 *Breakdowns prevented* counts developing failures that a planned visit catches before they break, including failures that would only have happened after the replayed weeks. For scale: 17 breakdowns fall inside the replayed weeks in the simulation, which runs without maintenance interventions, i.e. what a purely reactive strategy (repair after breakdown) would suffer.
 
@@ -22,14 +22,14 @@
 
 | Week | Jobs | Prevented (opt / naive) | Total cost optimized | Total cost naive |
 |---|---|---|---|---|
-| 2026-10-12 | 5 | 5 / 5 | 23,042 | 23,042 |
-| 2026-10-19 | 4 | 4 / 4 | 24,006 | 24,006 |
-| 2026-10-26 | 6 | 5 / 5 | 42,228 | 42,500 |
-| 2026-11-02 | 7 | 6 / 6 | 15,954 | 16,415 |
-| 2026-11-09 | 7 | 6 / 6 | 22,358 | 22,438 |
-| 2026-11-16 | 8 | 6 / 6 | 30,513 | 37,888 |
-| 2026-11-23 | 5 | 2 / 2 | 21,026 | 21,788 |
-| 2026-11-30 | 1 | 1 / 1 | 3,728 | 3,728 |
+| 2026-10-12 | 5 | 5 / 5 | 20,790 | 20,790 |
+| 2026-10-19 | 4 | 4 / 4 | 18,781 | 18,781 |
+| 2026-10-26 | 6 | 5 / 5 | 19,241 | 19,547 |
+| 2026-11-02 | 7 | 6 / 6 | 13,660 | 15,499 |
+| 2026-11-09 | 7 | 6 / 6 | 15,889 | 17,107 |
+| 2026-11-16 | 8 | 5 / 6 | 18,625 | 21,139 |
+| 2026-11-23 | 5 | 2 / 2 | 17,652 | 19,379 |
+| 2026-11-30 | 1 | 1 / 1 | 1,637 | 1,637 |
 
 ## Notes
 

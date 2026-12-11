@@ -55,6 +55,19 @@ class AssessmentInput:
     down: bool
 
 
+def breakdown_chance_per_day(ha: AssessmentInput) -> float:
+    """Chance per day that a machine at risk breaks down while it waits for its visit.
+
+    The planning week is short, so this is the 7-day probability spread over the week. If the
+    remaining life ends within the week although the 7-day probability is low, the two
+    estimates disagree; then half of the 30-day probability counts, to be on the safe side.
+    """
+    p = ha.p_fail_7d
+    if ha.rul_days is not None and ha.rul_days < 7:
+        p = max(p, 0.5 * ha.p_fail_30d)
+    return p / 7
+
+
 @dataclass
 class Problem:
     plan_start: datetime
@@ -87,6 +100,12 @@ def production_intervals(weekly: dict, plan_start: datetime, days: int) -> list[
         else:
             merged.append((a, b))
     return merged
+
+
+def operating_share(weekly: dict) -> float:
+    """Share of the week in which the machine is scheduled to run (24/7 = 1)."""
+    minutes = sum(_minutes(b) - _minutes(a) for day in weekly.values() for a, b in day)
+    return minutes / (7 * DAY)
 
 
 def _days_overlapping(start: datetime, end: datetime, plan_start: datetime, days: int) -> set[int]:
@@ -128,8 +147,14 @@ def assessments_from_frame(frame) -> list[AssessmentInput]:
 
 def assessments_from_db(session: Session) -> list[AssessmentInput]:
     modes = {fm.id: fm.code for fm in session.scalars(select(FailureMode))}
+    repaired = {}
+    for j in session.scalars(select(MaintenanceJob).where(MaintenanceJob.status == JobStatus.DONE)):
+        if j.completed_at:
+            repaired[j.machine_id] = max(j.completed_at, repaired.get(j.machine_id, j.completed_at))
     out = []
     for mid, ha in latest_assessments(session).items():
+        if mid in repaired and repaired[mid] > ha.ts:
+            continue  # repaired since: the assessment is outdated
         m = session.get(Machine, mid)
         out.append(AssessmentInput(mid, ha.p_failure_7d, ha.p_failure_30d,
                                    modes.get(ha.failure_mode_id), ha.rul_days,
@@ -210,12 +235,15 @@ def build_problem(
                 blocked |= days
                 if b.strict:
                     hard |= days
-        production = production_intervals(m.usage_schedule.weekly_hours, plan_start, horizon_days)
+        weekly = m.usage_schedule.weekly_hours
+        production = production_intervals(weekly, plan_start, horizon_days)
+        # Downtime only costs production while the plant would be running.
+        loss_per_downtime_h = loss_per_min * 60 * operating_share(weekly)
 
         if down:
             fm, duration, skill, parts = None, CORRECTIVE_DURATION_MIN, None, []
             waiting = tier * loss_per_min
-            impact = loss_per_min * 60 * c.sla_response_hours + EMERGENCY_CALLOUT
+            impact = loss_per_downtime_h * c.sla_response_hours + EMERGENCY_CALLOUT
             priority = tier * impact
             rul = 0.0
             who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
@@ -225,12 +253,12 @@ def build_problem(
             duration = int(fm.repair_duration_h * 60)
             skill = fm.required_skill.value
             parts = [(p.id, p.sku, q) for p, q in (required_parts(session, m.model, fm) or [])]
-            impact = loss_per_min * 60 * (c.sla_response_hours + fm.repair_duration_h)
+            impact = loss_per_downtime_h * (c.sla_response_hours + fm.repair_duration_h)
             impact += EMERGENCY_CALLOUT
             risk = 0.6 * ha.p_fail_7d + 0.4 * ha.p_fail_30d
             priority = tier * impact * risk
             rul = ha.rul_days
-            waiting = priority / max((rul or 30) * DAY, DAY)
+            waiting = tier * impact * breakdown_chance_per_day(ha) / DAY
             who = f"{c.name}, {c.contract_tier.value}, criticality {m.criticality}"
             reason = (
                 f"{fm.name}: P(failure) {ha.p_fail_7d:.0%} in 7 d, {ha.p_fail_30d:.0%} in 30 d; "

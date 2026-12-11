@@ -8,9 +8,9 @@ a planned, confirmed and completed maintenance job, then the business result.
 ```bash
 cd web && npm install && npm run build && cd ../backend
 uv sync
-# Demo fleet: 1 machine down, 3 at risk incl. a Code Red. reset-db deletes the current data!
+# Demo week: 11 jobs, 2 machines down (one Code Red). reset-db deletes the current data!
 uv run apm reset-db --reference-date 2026-12-07 --seed 2
-uv run apm simulate --reference-date 2026-12-07 --seed 2   # one year of hourly sensor data
+uv run apm simulate --reference-date 2026-12-07 --seed 2 --scenario pitch   # one year of data
 uv run apm assess                   # ML health assessment of every machine
 uv run apm plan                     # this week's schedule
 ant auth login                      # or ANTHROPIC_API_KEY; for the live agents (step 5)
@@ -20,6 +20,10 @@ uv run apm serve                    # http://localhost:8000
 
 With the prepared agent run, the briefing, tool calls and drafts are already in *Agent &
 approvals* if the network or API is slow during the talk.
+
+`--scenario pitch` adds scripted sensor faults to the random ones (`simulator/scenario.py`), because
+a typical week has only a few jobs. The measured results (section 7) do not use the scenario. The
+story: machine 12 at Rheinpharm broke down on Sunday (Code Red).
 
 ## 1. The problem (1 min, slide)
 
@@ -50,7 +54,7 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 - Open *Customer portal (demo)* → pick the customer of a scheduled job.
 - *My machines*: availability, machine status in plain words, savings banner.
 - *My savings*: lost production per year without vs with Connected Care next to the fee
-  (e.g. Rheinpharm: about CHF 257k saved per year, 9.2x the fee); the faults caught early,
+  (e.g. Rheinpharm: about CHF 252k saved per year, 9.0x the fee); the faults caught early,
   each with the downtime it avoids.
 - *Calendar*: operating hours, blocked periods, planned visits.
 - (Prepare by approving one notification draft in *Agent & approvals*, or let the agent
@@ -67,8 +71,9 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
   approval.
 - Machine 10 is the best example: it stands still and the model gives no cause; the diagnosis
   agent found the clogged oil separator, with evidence from the sensors.
-- Type an event: "Jonas Becker called in sick for Tuesday" → the agent records the
-  absence, re-plans and explains what changed.
+- Type an event: "Lea Hoffmann called in sick for Tuesday" → the agent records the
+  absence, re-plans (her visit at Bodensee Glas goes to another technician) and explains
+  what changed.
 
 ## 6. Spare parts (1 min)
 
@@ -81,12 +86,12 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
 - Demo fleet: breakdowns 30 → 5, availability 99.13 % → 99.88 %.
-- AeroComp's service cost −53 % (four fleets: −42 to −55 %; fewer emergency call-outs, overtime
-  repairs and consequential damage), customers' lost production −85 % (−71 to −92 %): the value
+- AeroComp's service cost −52 % (four fleets: −42 to −52 %; fewer emergency call-outs, overtime
+  repairs and consequential damage), customers' lost production −86 % (−72 to −86 %): the value
   a Connected Care contract can capture.
 - Per machine and year: service cost ≈ 1,800 CHF (average of four fleets) vs a Connected Care
   price of 4,000 CHF.
-- Honest limits: simulated data; about 1 in 5 visits finds no fault.
+- Honest limits: simulated data; about 1 in 7 visits finds no fault.
 - Honest finding about the agents: detection comes from the ML model; the agents add the
   explanation, coordination and messages (`docs/agent-evaluation-retest.md`).
 

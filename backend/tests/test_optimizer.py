@@ -18,7 +18,13 @@ from apm.optimizer import (
 )
 from apm.optimizer.benchmark import benchmark_markdown, run_benchmark
 from apm.optimizer.model import DAY
-from apm.optimizer.problem import build_shifts, production_intervals
+from apm.optimizer.problem import (
+    AssessmentInput,
+    breakdown_chance_per_day,
+    build_shifts,
+    operating_share,
+    production_intervals,
+)
 from apm.seed.fleet import USAGE_PATTERNS
 from apm.simulator import run_fleet
 
@@ -177,3 +183,36 @@ def test_benchmark_one_week(session, pipeline):
     assert set(results[0].scores) == {"optimized", "naive"}
     assert "Total expected cost" in benchmark_markdown(results)
     assert isinstance(results[0].monday, pd.Timestamp)
+
+
+def test_waiting_cost_follows_the_breakdown_risk():
+    def chance(p7, rul):
+        return 7 * breakdown_chance_per_day(AssessmentInput(1, p7, 0.9, "X", rul, False))
+
+    assert chance(0.02, 20.0) == pytest.approx(0.02)  # can wait for an idle window
+    assert chance(0.60, 20.0) == pytest.approx(0.60)
+    assert chance(0.02, 3.0) == pytest.approx(0.45)  # short remaining life: not safe to wait
+    assert chance(0.02, None) == pytest.approx(0.02)
+
+
+def test_operating_share():
+    assert operating_share(USAGE_PATTERNS["continuous"]) == pytest.approx(1.0)
+    assert operating_share(USAGE_PATTERNS["one_shift"]) == pytest.approx(40 / 168)
+
+
+def test_long_repair_is_not_skipped_to_save_the_production_stop():
+    """The stop is only postponed by skipping, so a likely fault is repaired this week."""
+    j = job(pattern="continuous", duration=480, loc=HAMBURG, priority_chf=4_000,
+            production_loss_per_min=10.0, waiting_cost_per_min=0.01)  # fmt: skip
+    assert not solve(problem([j]), 1).unscheduled
+
+
+def test_no_new_job_after_the_repair(session, pipeline):
+    p = build_problem(session, datetime(2026, 12, 7), 6, p30_threshold=0.3)
+    store_plan(session, p, solve(p, 1))
+    row = session.scalars(select(MaintenanceJob)).first()
+    row.status, row.completed_at = JobStatus.DONE, row.scheduled_end or datetime(2026, 12, 8)
+    session.flush()
+    again = build_problem(session, datetime(2026, 12, 7), 6, p30_threshold=0.3)
+    assert row.machine_id not in {j.machine_id for j in again.jobs}
+    assert len(again.jobs) == len(p.jobs) - 1

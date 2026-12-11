@@ -118,6 +118,13 @@ class PlanningJob:
         return day not in self.blocked_days
 
     @property
+    def skip_cost(self) -> float:
+        """Cost of not visiting this week: the breakdown risk, plus the production stop for
+        the repair, which is only postponed (weighted with the chance that it is needed)."""
+        stop = 0.0 if self.machine_down else self.production_loss_per_min * self.duration
+        return self.priority_chf + stop * self.p_fail_30d
+
+    @property
     def fixed(self) -> bool:
         return self.fixed_start is not None
 

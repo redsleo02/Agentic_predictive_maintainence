@@ -55,6 +55,7 @@ uv sync
 # the demo fleet; reset-db deletes the current data
 uv run apm reset-db --reference-date 2026-12-07 --seed 2
 uv run apm simulate --reference-date 2026-12-07 --seed 2   # 1 year of hourly sensor data
+# for a presentation, add: --scenario pitch   (busy demo week, see docs/demo-script.md)
 uv run apm assess --show-truth   # assess all machines "now", store health assessments
 uv run apm plan                  # prioritise jobs, schedule the week
 (cd ../web && npm install && npm run build)
@@ -128,17 +129,18 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 1. **Jobs** come from the health assessments: every machine that is down (corrective job)
    or at risk (predictive job with skill, parts and duration from the failure mode).
 2. **Priority in CHF** = risk × cost of a breakdown (downtime cost × criticality ×
-   (SLA response + repair time) + call-out) × contract weight (basic 1.0, standard 1.2,
+   (SLA response + repair time, operating hours only) + call-out) × contract weight (basic 1.0, standard 1.2,
    premium 1.5).
 3. **Weekly plan** with OR-Tools: every technician-day is a route from home and back.
    Hard constraints: skills, absences, customer blackouts (Code Red may enter them, with
    customer approval), parts availability, working hours. The objective trades travel,
    overtime and Saturday premiums against production loss (if a machine has to stop
-   during production) and the risk of waiting. Jobs fit into machine idle windows
-   whenever that pays off.
+   during production) and the risk of waiting (chance of a breakdown during the
+   wait × its cost). Jobs fit into machine idle windows whenever that pays off (12 to 42 % of
+   predictive visits, depending on the fleet; 24/7 plants have no idle window).
 4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
    free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
-   weeks in the compact pilot region: −2 to −5 % total expected cost, depending on the
+   weeks in the compact pilot region: −4 to −12 % total expected cost, depending on the
    simulated fleet. With few, nearby jobs, simple dispatching is already close to
    optimal; in an earlier, spread-out and busier setup (8 technicians across Germany) the
    optimizer saved 21 %. The value of optimization grows with network size and workload.
@@ -310,19 +312,19 @@ assessment sees the repair). Full results and limitations:
 |---|---|---|---|
 | Breakdowns | 30 | 28 | **5** |
 | Availability | 99.13 % | 99.19 % | **99.88 %** |
-| AeroComp service cost | 57.9k CHF | 81.1k CHF | **27.2k CHF (−53 %)** |
-| Total incl. customers' lost production | 1,265k CHF | 1,393k CHF | **205k CHF (−84 %)** |
+| AeroComp service cost | 57.9k CHF | 81.1k CHF | **27.8k CHF (−52 %)** |
+| Total incl. customers' lost production | 1,265k CHF | 1,393k CHF | **199k CHF (−84 %)** |
 
 The demo fleet is one of the more favourable cases for service cost, so here are four fleets:
 
 | Predictive vs reactive | Demo fleet (seed 2) | Seed 1 | Seed 7 | Seed 42 | Average |
 |---|---|---|---|---|---|
-| Breakdowns | 30 → 5 | 27 → 7 | 23 → 4 | 22 → 3 | **26 → 5** |
-| Service cost | −53 % | −42 % | −44 % | −55 % | **−48 %** |
-| Total cost | −84 % | −70 % | −80 % | −90 % | **−80 %** |
-| Visits without a fault | 9 of 34 | 1 of 22 | 8 of 30 | 2 of 21 | **19 %** |
+| Breakdowns | 30 → 5 | 27 → 7 | 23 → 4 | 22 → 4 | **26 → 5** |
+| Service cost | −52 % | −42 % | −46 % | −52 % | **−47 %** |
+| Total cost | −84 % | −70 % | −81 % | −83 % | **−79 %** |
+| Visits without a fault | 8 of 33 | 0 of 21 | 5 of 27 | 1 of 19 | **14 %** |
 
-Average per machine and year: service cost 3,450 → 1,783 CHF, breakdowns 1.66 → 0.31. The
+Average per machine and year: service cost 3,450 → 1,816 CHF, breakdowns 1.66 → 0.33. The
 customer portal's savings use these breakdown rates.
 
 A breakdown repair costs 1.6x the labour and 3x the parts of the same repair done early
