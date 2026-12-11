@@ -262,3 +262,31 @@ button.link { background: none; border: none; padding: 0 6px; color: var(--serie
 .chat .msg.user { align-self: flex-end; background: var(--series-1); color: white; }
 .chat .msg.assistant .md { white-space: normal; }
 .chat .msg.assistant { align-self: flex-start; background: var(--page); }
+
+/* KPI board: three columns (customer, AeroComp, agent), cards line up in rows */
+.kpi-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, auto); gap: 14px 20px; }
+.kpi-group { display: grid; grid-row: span 4; grid-template-rows: subgrid; --tone: var(--series-1); }
+.kpi-group.customer { --tone: var(--series-3); }
+.kpi-group.agent { --tone: var(--series-2); }
+@media (max-width: 1100px) { .kpi-board { grid-template-columns: 1fr; } }
+.kpi-group header { display: flex; align-items: center; gap: 12px; border-top: 3px solid var(--tone); padding-top: 14px; }
+.kpi-group header h2 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+.kpi-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--surface)); }
+.kpi-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.card.kpi { display: flex; flex-direction: column; padding: 14px 18px 12px; }
+.kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-height: 40px; }
+.kpi-name { font-weight: 600; font-size: 15px; }
+.kpi-figure { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
+.kpi-value { font-size: 32px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.2; white-space: nowrap; }
+.kpi-delta { flex: none; font-size: 12px; font-weight: 600; line-height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.kpi-delta.good { --tone: var(--good-text); }
+.kpi-delta.bad { --tone: var(--critical); }
+.chart.spark { margin: 6px 0 4px; touch-action: none; }
+.chart.spark .line { stroke: var(--tone); }
+.chart.spark .dot { fill: var(--tone); }
+.chart .area { fill: color-mix(in srgb, var(--tone) 10%, transparent); }
+.chart .spark-ref { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 4 3; }
+.kpi-foot { display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.kpi-foot strong { color: var(--text-primary); }
+.card.kpi.reported { justify-content: space-between; background: transparent; border-style: dashed; border-color: var(--axis); box-shadow: none; }
+.kpi-report { font-size: 18px; font-weight: 600; color: var(--text-secondary); letter-spacing: -0.01em; }

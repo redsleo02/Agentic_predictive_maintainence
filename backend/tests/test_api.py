@@ -117,3 +117,15 @@ def test_root_explains_missing_frontend(pipeline_engine, tmp_path):
                                    erp=MockSapAdapter(tmp_path / "sap.json")))  # fmt: skip
     r = client.get("/")
     assert r.status_code == 503 and "npm run build" in r.text
+
+
+def test_kpi_board(client):
+    board = client.get("/api/kpis").json()
+    kpis = {k["key"]: k for k in board["kpis"]}
+    assert set(kpis) == {
+        "availability", "breakdowns", "lost_production", "service_cost",
+        "plan_cost", "warning_time", "false_alarms",
+    }  # fmt: skip
+    for k in kpis.values():
+        assert len(k["trend"]) == len(k["dates"]) > 1
+    assert kpis["breakdowns"]["value"] < kpis["breakdowns"]["today"]

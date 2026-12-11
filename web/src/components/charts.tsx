@@ -270,3 +270,59 @@ export function StackedColumns({ labels, series, label, refLines = [] }: {
     </>
   );
 }
+
+/** Small trend line with a dashed reference line and a hover value. */
+export function Sparkline({ dates, values, format, reference, range, label }: {
+  dates: string[];
+  values: (number | null)[];
+  format: (v: number) => string;
+  reference?: { value: number; label: string };
+  range?: [number, number];
+  label: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const [tip, setTip] = useState<Tip>(null);
+  const width = 320;
+  const height = 64;
+  const m = { l: 4, r: 8, t: 8, b: 6 };
+  const pw = width - m.l - m.r;
+  const ph = height - m.t - m.b;
+  const all = [...values.filter((v): v is number => v != null), ...(reference ? [reference.value] : []), ...(range ?? [])];
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const x = (i: number) => m.l + (i / Math.max(values.length - 1, 1)) * pw;
+  const y = (v: number) => m.t + ph - ((v - lo) / (hi - lo || 1)) * ph;
+  const points = values.flatMap((v, i) => (v == null ? [] : [{ x: x(i), y: y(v), v, i }]));
+  if (points.length === 0) return null;
+  const line = points.map((p, k) => `${k ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("");
+  const end = points[points.length - 1];
+  const at = points.find((p) => p.i === hover) ?? end;
+  // The reference label goes to the side of its line that the trend leaves free.
+  const ry = reference ? y(reference.value) : 0;
+  const below = points[0].y > ry;
+  return (
+    <>
+      <svg className="chart spark" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          const px = ((e.clientX - box.left) / box.width) * width;
+          const p = points.reduce((a, b) => (Math.abs(b.x - px) < Math.abs(a.x - px) ? b : a));
+          setHover(p.i);
+          const day = new Date(dates[p.i]).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+          setTip({ x: e.clientX, y: e.clientY, content: <><strong>{format(p.v)}</strong><br />up to {day}</> });
+        }}
+        onPointerLeave={() => { setHover(null); setTip(null); }}>
+        <path className="area" d={`${line}L${end.x.toFixed(1)},${m.t + ph}L${points[0].x.toFixed(1)},${m.t + ph}Z`} />
+        {reference && (
+          <>
+            <line className="spark-ref" x1={m.l} x2={width - m.r} y1={ry} y2={ry} />
+            <text x={width - m.r} y={below ? ry + 12 : ry - 4} textAnchor="end">{reference.label}</text>
+          </>
+        )}
+        <path className="line" d={line} />
+        <circle className="dot" cx={at.x} cy={at.y} r={4} />
+      </svg>
+      <Tooltip tip={tip} />
+    </>
+  );
+}

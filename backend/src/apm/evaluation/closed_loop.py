@@ -81,6 +81,8 @@ class StrategyResult:
     technician_h: float = 0.0
     costs: dict[str, float] = field(default_factory=lambda: defaultdict(float))
     weekly_cost: list[float] = field(default_factory=list)
+    # (events, visits, extra costs) behind the result: lets `account` be re-run on a sub-period
+    ledger: tuple = field(default=(), repr=False)
 
     @property
     def availability(self) -> float:
@@ -194,6 +196,7 @@ def account(
 ) -> StrategyResult:
     weeks = (w1 - w0).days // 7
     r = StrategyResult(name=name, weeks=weeks, weekly_cost=[0.0] * weeks)
+    r.ledger = (events, visits, extra_costs)
 
     def book(when: datetime, category: str, amount: float) -> None:
         r.costs[category] += amount

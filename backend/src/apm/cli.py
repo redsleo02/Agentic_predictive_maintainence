@@ -124,6 +124,9 @@ def main(argv: list[str] | None = None) -> None:
     es.add_argument("--report", default=None, help="Write the markdown report to this path")
     es.add_argument("--chart", default=None, help="Write the cost chart (PNG) to this path")
 
+    kb = sub.add_parser("kpis", help="Measure the KPIs of the portal's KPI board (a few minutes)")
+    kb.add_argument("--out", default=None, help="Default: the file the portal reads")
+
     args = parser.parse_args(argv)
     engine = get_engine(args.db)
     if args.command not in ("init-db", "reset-db"):
@@ -182,6 +185,8 @@ def main(argv: list[str] | None = None) -> None:
         _cmd_agent(engine, args)
     elif args.command == "evaluate-strategies":
         _cmd_strategies(engine, args)
+    elif args.command == "kpis":
+        _cmd_kpis(engine, args)
     elif args.command == "timenet":
         _cmd_timenet(engine, args)
     elif args.command in ("parts", "sap"):
@@ -452,6 +457,23 @@ def _cmd_strategies(engine, args) -> None:
     if args.chart:
         ok = strategy_chart(results, args.chart)
         print(f"Chart written to {args.chart}" if ok else "matplotlib missing: no chart")
+
+
+def _cmd_kpis(engine, args) -> None:
+    import json
+    from pathlib import Path
+
+    from apm.analysis import load_run_data
+    from apm.evaluation.kpis import BOARD_FILE, measure_kpis
+
+    with session_scope(engine) as session:
+        board = measure_kpis(session, load_run_data(session))
+        session.rollback()  # the evaluation must not leave anything in the database
+    out = Path(args.out) if args.out else BOARD_FILE
+    out.write_text(json.dumps(board, indent=1) + "\n", encoding="utf-8")
+    for k in board["kpis"]:
+        print(f"{k['key']:18} today {k['today']}  with Connected Care {k['value']}")
+    print(f"KPI board written to {out}")
 
 
 def _cmd_timenet(engine, args) -> None:

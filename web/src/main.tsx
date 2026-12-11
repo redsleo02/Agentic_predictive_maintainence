@@ -7,6 +7,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Fleet } from "./pages/Fleet";
 import { Inbox } from "./pages/Inbox";
 import { Jobs } from "./pages/Jobs";
+import { Kpis } from "./pages/Kpis";
 import { Machine } from "./pages/Machine";
 import { Schedule } from "./pages/Schedule";
 import { Inventory } from "./pages/Inventory";
@@ -33,6 +34,7 @@ function App() {
         <div className="brand-sub">Connected Care · service portal</div>
         <nav className="nav">
           <NavLink to="/" end>Overview</NavLink>
+          <NavLink to="/kpis">KPI board</NavLink>
           <NavLink to="/fleet">Fleet &amp; customers</NavLink>
           <NavLink to="/jobs">Jobs</NavLink>
           <NavLink to="/schedule">Schedule</NavLink>
@@ -44,6 +46,7 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/kpis" element={<Kpis />} />
           <Route path="/fleet" element={<Fleet />} />
           <Route path="/machines/:id" element={<Machine />} />
           <Route path="/jobs" element={<Jobs />} />

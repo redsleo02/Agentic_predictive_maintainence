@@ -239,6 +239,21 @@ export type AgentRun = {
   actions?: { seq: number; tool: string; input: Record<string, unknown>; output: string; is_error: boolean }[];
 };
 
+export type Kpi = {
+  key: "availability" | "breakdowns" | "lost_production" | "service_cost" | "warning_time" | "false_alarms" | "plan_cost";
+  group: "customer" | "aerocomp" | "agent";
+  better: "up" | "down";
+  value: number;
+  today: number | null;
+  trend: (number | null)[];
+  dates: string[];
+  counts?: [number, number];
+  share_3d?: number;
+  weeks?: number;
+};
+
+export type KpiBoard = { as_of: string; machines: number; weeks: number; kpis: Kpi[] };
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -257,6 +272,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  kpis: () => request<KpiBoard>("/api/kpis"),
   summary: () => request<Summary>("/api/summary"),
   machines: () => request<MachineRow[]>("/api/machines"),
   machine: (id: number) => request<MachineDetail>(`/api/machines/${id}`),

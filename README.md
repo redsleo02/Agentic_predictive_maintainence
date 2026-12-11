@@ -70,6 +70,7 @@ The agents also need a Claude login: see [Agents](#agents-phase-4).
 | `apm evaluate` | back-test of the health prediction, rules vs ML |
 | `apm benchmark` | 8 past weeks: optimizer vs naive dispatcher (1-2 minutes) |
 | `apm evaluate-strategies` | reactive vs fixed intervals vs predictive (1-2 minutes) |
+| `apm kpis` | measures the seven KPIs of the portal's KPI board (3 minutes; on the standard fleet) |
 | `apm evaluate-agent` | back-test of the diagnosis agent (uses Claude) |
 | `apm timenet` | export for TimeNet and OpenTSLM (needs `uv sync --extra timenet`) |
 

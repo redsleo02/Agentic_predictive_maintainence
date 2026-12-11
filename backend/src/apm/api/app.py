@@ -6,6 +6,7 @@ from ``/`` as well, so the whole portal runs as one process.
 
 from __future__ import annotations
 
+import json
 import math
 import os
 from collections.abc import Callable, Iterator
@@ -58,6 +59,7 @@ from apm.db.models import (
     Technician,
 )
 from apm.erp import ErpAdapter, consume_job_parts, get_erp, sync_erp
+from apm.evaluation.kpis import BOARD_FILE
 from apm.optimizer.problem import latest_assessments
 from apm.optimizer.record import plan_week
 from apm.parts import inventory_kpis, parts_report, plan_orders
@@ -110,6 +112,13 @@ def create_app(
         return ToolContext(session=s, now=_now(s), planner_time_limit_s=5)
 
     # ------------------------------------------------------------------ overview
+
+    @app.get("/api/kpis")
+    def kpis() -> dict:
+        """Evaluation results behind the KPI board (written by `apm kpis`)."""
+        if not BOARD_FILE.exists():
+            raise HTTPException(404, "KPIs not measured yet: run `apm kpis`")
+        return json.loads(BOARD_FILE.read_text(encoding="utf-8"))
 
     @app.get("/api/summary")
     def summary(s: Session = Depends(db)) -> dict:
