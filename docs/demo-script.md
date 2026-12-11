@@ -13,19 +13,17 @@ uv run apm reset-db --reference-date 2026-12-07 --seed 2
 uv run apm simulate --reference-date 2026-12-07 --seed 2   # one year of hourly sensor data
 uv run apm assess                   # ML health assessment of every machine
 uv run apm plan                     # this week's schedule
-uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
-    --chart ../docs/img-strategy-comparison.png   # ~1-2 minutes
-export ANTHROPIC_API_KEY=...        # optional, for the live agent (step 5)
+ant auth login                      # or ANTHROPIC_API_KEY; for the live agents (step 5)
+uv run apm agent weekly-plan        # prepares a finished agent run
 uv run apm serve                    # http://localhost:8000
 ```
 
-Tip: run `uv run apm agent weekly-plan` once beforehand as a backup, so a finished agent
-run with its briefing and tool calls is already in *Agent & approvals* if the network or API
-is slow during the talk.
+With the prepared agent run, the briefing, tool calls and drafts are already in *Agent &
+approvals* if the network or API is slow during the talk.
 
 ## 1. The problem (1 min, slide)
 
-Compressors break down without warning; downtime costs customers thousands of euros per
+Compressors break down without warning; downtime costs customers thousands of francs per
 hour; AeroComp's service team works reactively with emergency call-outs and overtime.
 
 ## 2. From sensors to a diagnosis (2 min)
@@ -36,8 +34,8 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
   across oil separator 3.6σ above normal, trend +0.4σ/day, estimated failure in ~25 days"),
   the agent's diagnosis and the sensor charts.
 - Say: the model learns each machine's normal behaviour (load, temperature, season) and
-  flags deviations; back-test: 87 % of failures warned at least 3 days ahead, median 21 days ahead
-  (`docs/phase2-evaluation.md`).
+  flags deviations; back-test over four simulated fleets: 91 % of failures warned at least 3 days
+  ahead, about 23 days ahead (README, *Prediction*).
 
 ## 3. From diagnosis to a plan (2 min)
 
@@ -52,7 +50,7 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 - Open *Customer portal (demo)* → pick the customer of a scheduled job.
 - *My machines*: availability, machine status in plain words, savings banner.
 - *My savings*: lost production per year without vs with Connected Care next to the fee
-  (e.g. Rheinpharm: about CHF 239k saved per year, 8.5x the fee); the faults caught early,
+  (e.g. Rheinpharm: about CHF 257k saved per year, 9.2x the fee); the faults caught early,
   each with the downtime it avoids.
 - *Calendar*: operating hours, blocked periods, planned visits.
 - (Prepare by approving one notification draft in *Agent & approvals*, or let the agent
@@ -67,7 +65,9 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
   the agent looked at the fleet, re-planned, planned spare parts and drafted customer
   notifications. Everything it writes is a proposal; nothing is sent or ordered without
   approval.
-- Type an event: "Felix Richter called in sick for Tuesday" → the agent records the
+- Machine 10 is the best example: it stands still and the model gives no cause; the diagnosis
+  agent found the clogged oil separator, with evidence from the sensors.
+- Type an event: "Jonas Becker called in sick for Tuesday" → the agent records the
   absence, re-plans and explains what changed.
 
 ## 6. Spare parts (1 min)
@@ -80,15 +80,23 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 Closed loop over 16 weeks, same fleet and same failures for every strategy:
 
-- Breakdowns 22 → 5, availability 99.53 % → 99.94 %.
-- AeroComp's service cost −41 % (fewer emergency call-outs, overtime repairs and consequential
-  damage), customers' lost production −84 %: the value a Connected Care contract can capture.
-- Per machine and year: service cost ≈ 1,650 CHF vs a Connected Care price of 4,000 CHF
-  (business case, `AeroComp_Business_Case_v3.xlsx`, sheet 'Connected Care only').
-- Honest limits: synthetic data, one seed, false alarms are the main remaining cost.
+- Demo fleet: breakdowns 30 → 5, availability 99.13 % → 99.88 %.
+- AeroComp's service cost −53 % (four fleets: −42 to −55 %; fewer emergency call-outs, overtime
+  repairs and consequential damage), customers' lost production −85 % (−71 to −92 %): the value
+  a Connected Care contract can capture.
+- Per machine and year: service cost ≈ 1,800 CHF (average of four fleets) vs a Connected Care
+  price of 4,000 CHF.
+- Honest limits: simulated data; about 1 in 5 visits finds no fault.
+- Honest finding about the agents: detection comes from the ML model; the agents add the
+  explanation, coordination and messages (`docs/agent-evaluation-retest.md`).
+
+## 8. Outlook (30 s)
+
+- Sensor data → TimeNet format (done) → train OpenTSLM → second opinion for the diagnosis agent.
+  No model is trained yet (`docs/timenet.md`).
 
 ## If something goes wrong
 
 - No API key / no internet: use the prepared agent run (see the tip above); everything else
   runs offline. The map needs internet for its background tiles only.
-- Start over: `uv run apm reset-db && uv run apm simulate && uv run apm assess && uv run apm plan`.
+- Start over: stop `apm serve`, run the block under *Before the presentation* again, then reload.

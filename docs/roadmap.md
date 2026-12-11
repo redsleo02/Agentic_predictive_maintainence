@@ -7,7 +7,7 @@ prioritized schedule → dashboard), then add depth to each module.
 
 | Layer | Proposal | Why |
 |-------|----------|-----|
-| Backend / ML | Python, FastAPI, pandas, scikit-learn / PyTorch | Standard for time-series ML; TimesNet & OpenTSLM are Python |
+| Backend / ML | Python, FastAPI, pandas, scikit-learn / PyTorch | Standard for time-series ML; OpenTSLM is Python |
 | Optimization | Google OR-Tools (routing + CP-SAT) | Free, strong at routing with time windows |
 | Agents | LLM with tool calling (agent calls solver, DB, notifications as tools) | Agents handle decisions, exceptions and explanations; the solver does the math |
 | Data | PostgreSQL + TimescaleDB (SQLite/Parquet for the first prototype) | Time-series + relational data in one place |
@@ -21,7 +21,7 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Confirm stack, scope and demo goal (demo first, proposed stack)
 - [x] Repo layout: Python package `backend/src/apm/` (modules per phase), `web/` later
 - [x] Data model + DB schema (see spec §6), SQLite for the prototype, Postgres-ready
-- [x] Seed data: 10 customers, 50 machines, 8 technicians, 33 parts, 8 failure modes, calendars
+- [x] Seed data: 10 customers, 50 machines, 4 technicians, 33 parts, 8 failure modes, calendars
 - [x] CI (ruff + pytest)
 - [x] LLM provider for the agent layer: Claude
 
@@ -38,8 +38,8 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] Rule-based analyzer (engineering thresholds) and ML analyzer (gradient boosting): P(failure 7d/30d), failure mode, RUL, health score, explanation
 - [x] Time-split back-test against ground truth → [phase2-evaluation.md](phase2-evaluation.md)
 - [x] `apm assess`: fleet assessment at "now" → `health_assessment` table (input for Phase 3)
-- [ ] Optional: repeat back-test over several seeds
-- [ ] Spike: TimesNet vs baselines
+- [x] Back-test over several simulated fleets (README)
+- [x] Past faults kept out of the sensor baseline (removed most false alarms)
 - [x] TimeNet export and OpenTSLM training samples → [timenet.md](timenet.md)
 - [ ] OpenTSLM: train a model and connect it
 
@@ -55,11 +55,16 @@ prioritized schedule → dashboard), then add depth to each module.
 
 ### Phase 4: Agent layer (Claude) ✅
 - [x] Tools: fleet overview, machine details, jobs, technicians, parts, run planner, record absence / customer blackout, propose purchase order, draft customer notification
+- [x] Specialist sub-agents: diagnosis, parts, communication; customer chat assistant
+- [x] Agentic priorities: the coordinator adjusts the formula ranking, with a reason
+- [x] Event triggers: customer declines, parts delivered, customer request
+- [x] Back-test of the diagnosis agent → [agent-evaluation-retest.md](agent-evaluation-retest.md)
+- [x] Approvals in the portal
 - [x] One coordinator agent (Claude Opus 5.5) with three entry points: `weekly-plan`, `event`, `ask` (read-only)
 - [x] Human in the loop: purchase orders are created as *proposed*, notifications as *drafts*; Code Red blackout exceptions flagged
 - [x] Full decision log: every agent run and tool call stored (`agent_run`, `agent_action`, `apm agent log`)
 - [x] Offline tests with a scripted fake client (no API cost in CI)
-- [ ] Later: approval commands / UI for proposals, evaluation of agent decisions on scripted scenarios
+- [ ] Later: evaluation of the coordinator's decisions on scripted scenarios
 
 ### Phase 5: Internal portal ✅
 - [x] FastAPI backend (`apm serve`): summary, machines, telemetry, customers, jobs, schedule, parts, inbox, re-plan, agent runs
@@ -92,7 +97,8 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] One cost model: lost production, call-outs, labour, travel, overtime, parts → [phase8-evaluation.md](phase8-evaluation.md)
 - [x] KPI mapping (uptime, service cost, customer value / EBIT, recurring revenue) and limitations
 - [x] Demo script for the presentation → [demo-script.md](demo-script.md)
-- [ ] Later: several seeds, retraining during the window, on-site diagnosis of other faults
+- [x] Four simulated fleets (README)
+- [ ] Later: retraining during the window, on-site diagnosis of other faults
 
 ## MVP demo slice (what to build first)
 1. Simulator with 3 failure modes (bearing wear, filter clogging, oil degradation)

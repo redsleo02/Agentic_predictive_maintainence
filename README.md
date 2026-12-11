@@ -5,8 +5,10 @@ machines, predict failures from sensor data, and let AI agents schedule maintena
 proactively, in the machine's idle time, with the right technician and the right
 spare parts on hand.
 
-- Product spec: [docs/product-spec.md](docs/product-spec.md)
-- Roadmap: [docs/roadmap.md](docs/roadmap.md)
+- For the presentation: [docs/demo-script.md](docs/demo-script.md)
+- Product spec: [docs/product-spec.md](docs/product-spec.md), roadmap: [docs/roadmap.md](docs/roadmap.md)
+
+**Status:** working prototype on simulated data. All eight roadmap phases are implemented.
 
 ## Architecture
 
@@ -14,7 +16,7 @@ spare parts on hand.
 
 Data (sensors, master data, customer inputs, SAP) → understand (per-machine baseline, ML
 health prediction) → decide (priority and OR-Tools scheduling, spare parts planning) →
-coordinate (Claude agent calling these as tools, humans approve) → act (dispatcher,
+coordinate (a team of Claude agents calling these as tools, humans approve) → act (dispatcher,
 customer, technicians, management). Editable source: [docs/architecture.svg](docs/architecture.svg).
 
 ## Repository layout
@@ -28,17 +30,16 @@ backend/            Python package `apm`
   src/apm/pipeline/   telemetry -> daily health features, labels
   src/apm/analysis/   rule-based + ML analyzers, back-test, fleet assessment
   src/apm/optimizer/  job priority, OR-Tools weekly scheduling, naive baseline, benchmark
-  src/apm/agents/     maintenance coordination agent (Claude) and its tools
+  src/apm/agents/     Claude agents (coordinator and specialists), their tools and back-test
   src/apm/parts/      spare parts forecast, reorder policy, order proposals
   src/apm/erp/        SAP integration: adapter interface, mock SAP, sync
   src/apm/evaluation/ closed-loop comparison of maintenance strategies
+  src/apm/tslm/       TimeNet export, preparation for OpenTSLM
   src/apm/api/        FastAPI backend for the portals
-web/                internal + customer portal (React + TypeScript, Vite)
   tests/
-docs/               product spec and roadmap
+web/                internal + customer portal (React + TypeScript, Vite)
+docs/               product spec, roadmap, demo script, evaluation reports
 ```
-
-All eight phases of the [roadmap](docs/roadmap.md) are implemented. For the presentation see [docs/demo-script.md](docs/demo-script.md).
 
 ## Quick start
 
@@ -51,14 +52,25 @@ outside it, otherwise Python loads very slowly:
 ```bash
 cd backend
 uv sync
-uv run apm reset-db        # creates apm.db (SQLite) with the demo fleet
-uv run apm simulate        # 1 year of hourly telemetry -> data/*.parquet + ground truth in DB
-uv run apm evaluate        # back-test rule-based vs ML analyzer
+# the demo fleet; reset-db deletes the current data
+uv run apm reset-db --reference-date 2026-12-07 --seed 2
+uv run apm simulate --reference-date 2026-12-07 --seed 2   # 1 year of hourly sensor data
 uv run apm assess --show-truth   # assess all machines "now", store health assessments
-uv run apm plan            # prioritise jobs, schedule the week, compare with naive dispatch
-uv run apm benchmark       # replay 8 past weeks: optimizer vs naive (~1-2 min)
-uv run pytest
+uv run apm plan                  # prioritise jobs, schedule the week
+(cd ../web && npm install && npm run build)
+uv run apm serve                 # portal on http://localhost:8000
 ```
+
+The agents also need a Claude login: see [Agents](#agents-phase-4).
+
+| Other commands (`uv run …`) | |
+|---|---|
+| `pytest` | tests (about 5 minutes, no Claude calls) |
+| `apm evaluate` | back-test of the health prediction, rules vs ML |
+| `apm benchmark` | 8 past weeks: optimizer vs naive dispatcher (1-2 minutes) |
+| `apm evaluate-strategies` | reactive vs fixed intervals vs predictive (1-2 minutes) |
+| `apm evaluate-agent` | back-test of the diagnosis agent (uses Claude) |
+| `apm timenet` | export for TimeNet and OpenTSLM (needs `uv sync --extra timenet`) |
 
 Use Postgres instead of SQLite with
 `APM_DATABASE_URL=postgresql+psycopg://user:pass@host/apm` (install with `uv sync --extra postgres`).
@@ -90,7 +102,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 - Machines run only within the customer's usage schedule (plants close over Christmas unless 24/7).
 - Each failure mode has a degradation phase (days to weeks) during which specific signals drift,
   with most change near the end; symptom strength varies per event.
-- Failure rates scale with running hours and machine age; calibrated to about 1.5 breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
+- Failure rates scale with running hours and machine age; calibrated to about 1.5 (1.4 to 2.0, depending on the fleet) breakdowns per machine-year without predictive maintenance, consistent with the business case's service cost assumptions.
 - After a breakdown the machine is down for SLA response time + repair time.
 - All 50 machines are on Connected Care (CHF 4,000 per machine and year, `apm/connected_care.py`). All amounts are in CHF.
 - Sensor data includes noise, day-to-day variation, spikes and dropouts; stopped machines report no values.
@@ -99,14 +111,17 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 
 1. **Features:** for each machine and signal, an adaptive baseline predicts the normal
    value from load, room temperature and service phase. Daily features are the deviations
-   (z-scores) from that baseline and their 7-day trends.
+   (z-scores) from that baseline and their 7-day trends. The 45 days before each past
+   breakdown are kept out of the baseline, so an old fault is not learned as normal.
 2. **Analyzers:** a rule-based baseline (engineering thresholds) and an ML analyzer
    (gradient-boosted trees). Both output P(failure within 7 / 30 days), likely failure
    mode, remaining useful life, a health score and a plain-language explanation.
 3. **Back-test** on the simulator's ground truth, see
-   [docs/phase2-evaluation.md](docs/phase2-evaluation.md). Headline (one seed): the ML
-   analyzer warns at least 3 days ahead for 87 % of failures, median 21 days ahead, names
-   the failure mode correctly 90 % of the time, at ~0.5 false-alarm days per machine-month.
+   [docs/phase2-evaluation.md](docs/phase2-evaluation.md). Average of four simulated fleets:
+   the ML analyzer warns at least 3 days ahead for 91 % of failures (81 to 97 %), about 23 days
+   ahead, names the failure mode correctly for 87 % of alarms, at 0.05 false-alarm days per
+   machine-month. The simple rules catch even more failures (99 %) but warn about 5 days later
+   and are half as good at estimating the remaining life.
 
 ## Scheduling (Phase 3)
 
@@ -123,12 +138,14 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
    whenever that pays off.
 4. **Benchmark** against a naive dispatcher (highest risk first, nearest technician, next
    free slot), see [docs/phase3-benchmark.md](docs/phase3-benchmark.md). Over 8 replayed
-   weeks in the compact pilot region: −3 % total expected cost (mostly less production stop
-   through idle windows). With few, nearby jobs, simple dispatching is already close to
+   weeks in the compact pilot region: −2 to −5 % total expected cost, depending on the
+   simulated fleet. With few, nearby jobs, simple dispatching is already close to
    optimal; in an earlier, spread-out and busier setup (8 technicians across Germany) the
    optimizer saved 21 %. The value of optimization grows with network size and workload.
 
-## Agent (Phase 4)
+## Agents (Phase 4)
+
+![Agents and approvals](docs/img-agents.png)
 
 A team of Claude agents (Messages API with tool use). A **coordinator** (`claude-opus-5-5`)
 uses the system above through tools (fleet overview, machine details, jobs, technicians,
@@ -156,10 +173,10 @@ delegates to specialist sub-agents (`claude-sonnet-5-5`, low effort; `APM_CLAUDE
 ant auth login                      # once: browser sign-in (brew install anthropics/tap/ant)
                                     # or: export ANTHROPIC_API_KEY=...
 uv run apm agent weekly-plan        # plan the week, handle parts, draft notifications, brief
-uv run apm agent event "Felix Richter called in sick for Tuesday"
+uv run apm agent event "Jonas Becker called in sick for Tuesday"
 uv run apm agent event "Brauerei Talblick rejects Wednesday, they have a big order until Friday"
-uv run apm agent ask "Why is machine 19 at the top of the list?"   # read-only
-uv run apm agent diagnose 2 7       # diagnosis agent for machines 2 and 7
+uv run apm agent ask "Why is machine 12 at the top of the list?"   # read-only
+uv run apm agent diagnose 10 42     # diagnosis agent for machines 10 and 42
 uv run apm assess --agent           # new assessment, then the coordinator reacts
 uv run apm agent log                # every tool call of the last run
 ```
@@ -174,6 +191,21 @@ uv run apm agent log                # every tool call of the last run
 - Options: `--effort low|medium|high|xhigh` (default `medium`), `--model` or
   `APM_CLAUDE_MODEL`. Server-side refusal fallback is enabled. Tests use a scripted fake
   client, so CI makes no API calls.
+
+### How good is the diagnosis agent?
+
+Back-test on past machine-weeks, where the simulator knows the truth
+([report](docs/agent-evaluation-retest.md), 40 cases on a fleet not used for tuning):
+
+| | Model alone | Model + agent |
+|---|---|---|
+| Real alarms kept | 17 of 17 | 16 of 17 |
+| Faults the model missed, found by the agent | – | 2 of 11 |
+| Healthy machines confirmed | 12 of 12 | 12 of 12 |
+
+So detection comes from the ML model. The agents add the explanation, the coordination and the
+messages. [An earlier run](docs/agent-evaluation.md) showed many false alarms, which led to the
+baseline fix described under Prediction.
 
 ## Internal portal (Phase 5)
 
@@ -274,18 +306,35 @@ assessment sees the repair). Full results and limitations:
 
 ![Cumulative cost by strategy](docs/img-strategy-comparison.png)
 
-| 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
+| Demo fleet, 16 weeks, 50 machines | Reactive | Fixed intervals | Predictive |
 |---|---|---|---|
-| Breakdowns | 22 | 21 | **5** |
-| Availability | 99.53 % | 99.55 % | **99.94 %** |
-| AeroComp service cost | 43.0k CHF | 60.0k CHF | **25.3k CHF (−41 %)** |
-| Total incl. customers' lost production | 853k CHF | 942k CHF | **151k CHF (−82 %)** |
+| Breakdowns | 30 | 28 | **5** |
+| Availability | 99.13 % | 99.19 % | **99.88 %** |
+| AeroComp service cost | 57.9k CHF | 81.1k CHF | **27.2k CHF (−53 %)** |
+| Total incl. customers' lost production | 1,265k CHF | 1,393k CHF | **205k CHF (−84 %)** |
+
+The demo fleet is one of the more favourable cases for service cost, so here are four fleets:
+
+| Predictive vs reactive | Demo fleet (seed 2) | Seed 1 | Seed 7 | Seed 42 | Average |
+|---|---|---|---|---|---|
+| Breakdowns | 30 → 5 | 27 → 7 | 23 → 4 | 22 → 3 | **26 → 5** |
+| Service cost | −53 % | −42 % | −44 % | −55 % | **−48 %** |
+| Total cost | −84 % | −70 % | −80 % | −90 % | **−80 %** |
+| Visits without a fault | 9 of 34 | 1 of 22 | 8 of 30 | 2 of 21 | **19 %** |
+
+Average per machine and year: service cost 3,450 → 1,783 CHF, breakdowns 1.66 → 0.31. The
+customer portal's savings use these breakdown rates.
 
 A breakdown repair costs 1.6x the labour and 3x the parts of the same repair done early
 (troubleshooting and consequential damage), in line with the rule of thumb that unplanned
-repairs cost 3-5x planned ones. Per machine and year: service cost 2,793 → 1,647 CHF,
-breakdowns 1.43 → 0.33.
+repairs cost 3-5x planned ones.
 
-Synthetic data, one seed: the simulator and the features share the same assumptions, so
-real-world gains will be smaller. Most of the remaining cost of the predictive strategy comes
-from visits without a matching fault (false alarms or a different fault than predicted).
+**Limits:** the data is simulated, and the simulator and the features share the same
+assumptions, so real-world gains will be smaller. Fleets 1 and 2 were also used to tune the
+sensor baseline.
+
+## TimeNet and OpenTSLM
+
+`apm timenet` exports the sensor data in [TimeNet](https://docs.timenet.ai/) format and as
+training samples for the time-series language model OpenTSLM. No such model is trained or
+connected yet. Details and next steps: [docs/timenet.md](docs/timenet.md).

@@ -1,4 +1,4 @@
-"""Common interface for all analyzers (rule-based, ML, later TimesNet / OpenTSLM)."""
+"""Common interface for all analyzers (rule-based, ML, later OpenTSLM)."""
 
 from __future__ import annotations
 

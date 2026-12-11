@@ -97,7 +97,7 @@ export function Inbox({ onChange }: { onChange: () => void }) {
           </div>
           <label className="small muted">Report an event (absence, customer request, part delay)</label>
           <div className="row" style={{ marginBottom: 12 }}>
-            <input type="text" value={eventText} placeholder="e.g. Felix Richter called in sick for Tuesday" onChange={(e) => setEventText(e.target.value)} />
+            <input type="text" value={eventText} placeholder="e.g. Jonas Becker called in sick for Tuesday" onChange={(e) => setEventText(e.target.value)} />
             <button disabled={!!busy || !eventText.trim()} onClick={() => runAgent("event", eventText)}>{busy === "event" ? "Queuing…" : "Handle event"}</button>
           </div>
           <label className="small muted">Ask a question (read-only)</label>

@@ -190,16 +190,15 @@ def report_markdown(results: list[EvalResult], split, reference_date, n_test_day
         "but day-level 30-day recall is lower: early in a degradation the symptoms are still "
         "below the noise, so the first days of each 30-day window are missed. The alarm comes "
         "later, still with enough lead time to schedule the job.",
-        "- **Rules vs ML.** The rule baseline raises fewer false alarms but warns later and is "
-        "worse at naming the failure mode and estimating RUL. Its probabilities are fixed "
-        "curves, not learned. The ML model trades more false-alarm days for earlier warnings.",
+        "- **Rules vs ML.** The ML model usually warns earlier and estimates the remaining life "
+        "better. The rules miss fewer failures in some fleets, so combining both is a possible "
+        "next step. Their probabilities are fixed curves, not learned.",
         "- **Hard cases.** Lubricant degradation and cooler fouling move the same signals "
         "(oil and discharge temperature); cooler fouling depends more on ambient temperature, "
         "which is the only thing that separates them.",
         "- **Limitations.** Synthetic data built on the same engineering assumptions as the "
         "features, so results are optimistic compared to real fleets. Few test failures per "
-        "mode, one random seed. Next: repeat over several seeds, compare TimesNet, add "
-        "OpenTSLM explanations.",
+        "mode, and one simulated fleet per report. The README compares several fleets.",
         "",
     ]
     return "\n".join(lines)

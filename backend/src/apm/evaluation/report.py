@@ -151,7 +151,7 @@ def strategy_markdown(
         "",
         "- Synthetic data: the simulator and the features are built on the same engineering "
         "assumptions, so the predictive strategy has an easier task than on a real fleet.",
-        "- One random seed and one fleet; results vary from run to run.",
+        "- One simulated fleet; results vary from fleet to fleet (the README compares four).",
         "- Corrective repairs after a breakdown follow the same rule in all strategies; the "
         "scheduler could also speed those up.",
         "- Spare part availability is not a constraint here (stock is assumed sufficient).",
