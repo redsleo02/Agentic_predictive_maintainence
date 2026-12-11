@@ -83,9 +83,8 @@ A simulated compressor fleet with realistic failure behavior:
 
 ### 4.2 Data processing
 Data ingestion, cleaning, resampling, feature windows (rolling stats, trends, spectral
-features). "TimeNet" is probably **TimesNet** (time-series model for anomaly
-detection, classification and forecasting). Recommendation: start with a classical feature
-pipeline + simple baselines, then test TimesNet against them.
+features). **TimeNet** is a standard format for time-series datasets, made to feed OpenTSLM;
+our export is described in [timenet.md](timenet.md).
 
 ### 4.3 Analysis
 Output per machine (and per component):

@@ -104,6 +104,10 @@ def main(argv: list[str] | None = None) -> None:
     pt_sub.add_parser("report", help="Forecast and reorder figures per part")
     pp = pt_sub.add_parser("plan", help="Create purchase orders for parts below reorder point")
     pp.add_argument("--auto-approve-below", type=float, default=500.0, help="CHF; 0 = never")
+    tn = sub.add_parser("timenet", help="Export labelled sensor data for TimeNet and OpenTSLM")
+    tn.add_argument("--out", default="data/timenet", help="TimeNet registry folder")
+    tn.add_argument("--samples", default="data/opentslm", help="OpenTSLM samples folder")
+
     sp = sub.add_parser("sap", help="Mock SAP integration")
     sp_sub = sp.add_subparsers(dest="sap_command", required=True)
     sync_p = sp_sub.add_parser("sync", help="Push approved orders, receive deliveries, pull stock")
@@ -175,6 +179,8 @@ def main(argv: list[str] | None = None) -> None:
         _cmd_agent(engine, args)
     elif args.command == "evaluate-strategies":
         _cmd_strategies(engine, args)
+    elif args.command == "timenet":
+        _cmd_timenet(engine, args)
     elif args.command in ("parts", "sap"):
         _cmd_parts(engine, args)
     elif args.command == "benchmark":
@@ -443,6 +449,33 @@ def _cmd_strategies(engine, args) -> None:
     if args.chart:
         ok = strategy_chart(results, args.chart)
         print(f"Chart written to {args.chart}" if ok else "matplotlib missing: no chart")
+
+
+def _cmd_timenet(engine, args) -> None:
+    from pathlib import Path
+
+    try:
+        from apm.tslm.export import build_dataset, write_dataset
+    except ModuleNotFoundError as e:
+        if e.name != "timenet":
+            raise
+        raise SystemExit("TimeNet is not installed. Run `uv sync --extra timenet`.") from e
+    from timenet.reader import TimeFReader
+
+    from apm.tslm.opentslm import write_samples
+
+    with session_scope(engine) as session:
+        path = write_dataset(build_dataset(session), Path(args.out))
+    # The samples come from the stored dataset, as a training run would read it.
+    with TimeFReader.open(path) as reader:
+        stats = write_samples(reader.read(), Path(args.samples))
+
+    print(f"TimeNet dataset   {path}")
+    print(f"OpenTSLM samples  {args.samples}")
+    for split, s in stats.items():
+        print(f"\n{split}: {s.windows} windows, {len(s.machines)} machines")
+        for label, count in s.labels.most_common():
+            print(f"  {label:<20} {count}")
 
 
 def _cmd_parts(engine, args) -> None:

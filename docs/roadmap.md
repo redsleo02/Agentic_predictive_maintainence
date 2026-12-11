@@ -40,7 +40,8 @@ prioritized schedule → dashboard), then add depth to each module.
 - [x] `apm assess`: fleet assessment at "now" → `health_assessment` table (input for Phase 3)
 - [ ] Optional: repeat back-test over several seeds
 - [ ] Spike: TimesNet vs baselines
-- [ ] Spike: OpenTSLM for natural-language explanations
+- [x] TimeNet export and OpenTSLM training samples → [timenet.md](timenet.md)
+- [ ] OpenTSLM: train a model and connect it
 
 ### Phase 3: Priority & scheduling optimizer ✅
 - [x] Priority in CHF: risk × breakdown cost (downtime cost × criticality × SLA + repair time) × contract weight
