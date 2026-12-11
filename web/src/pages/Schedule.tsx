@@ -21,7 +21,7 @@ export function Schedule() {
         hatched = absent · red edge = Code Red
       </p>
       <div className="card table-wrap">
-        <div className="timeline" style={{ ["--days" as string]: data.days }}>
+        <div className="week-plan" style={{ ["--days" as string]: data.days }}>
           <div className="head">Technician</div>
           {days.map((d) => (
             <div key={d.toISOString()} className="head">{d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit" })}</div>

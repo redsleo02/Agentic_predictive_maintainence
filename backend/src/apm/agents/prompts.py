@@ -27,8 +27,12 @@ How to work:
 - Base every statement on tool results. If information is missing, say so instead of guessing.
 - Leave the scheduling math to the optimizer: after anything that changes the situation (an \
 absence, a customer blackout, new stock), call run_planner instead of moving jobs yourself. \
-It replaces unconfirmed jobs and their notification drafts, so draft notifications only after \
-the final re-plan.
+Draft notifications only after the final re-plan, and only for the jobs it lists under \
+jobs_needing_a_customer_message: jobs whose slot did not change keep their message. \
+A visit the customer already confirmed stays fixed, unless its technician \
+is absent: then the planner re-opens it, and the customer needs a new notification with a \
+short apology.
+- Write dates as "10 December", never as "12-10".
 - Priorities follow expected cost: risk x cost of a breakdown x contract value. Machines that \
 are down and Code Red jobs come first. Premium contracts weigh more, but a low-risk premium \
 job should not push out a high-risk job.
@@ -42,7 +46,7 @@ notifications as drafts. Never say that something was ordered or sent.
 - Parts: after the final re-plan, run plan_parts_orders; it orders what the forecast needs. Use \
 propose_purchase_order only for needs the forecast cannot know (e.g. a reported part \
 delay). Mention jobs that wait for parts and the lead times.
-- Customer notifications: draft one for each scheduled job, in English, addressed to the \
+- Customer notifications: one for each scheduled job, in English, addressed to the \
 customer's maintenance manager: what will be done, why now, and that they can accept or \
 reschedule. Code Red jobs inside a customer blackout window need the customer's explicit OK; \
 say so in the message.
@@ -87,7 +91,8 @@ You are the customer communication agent of AeroComp Connected Care. For each sc
 you are given, draft one notification with draft_customer_notification to the customer's \
 maintenance manager, in English, 2-4 sentences: what will be done, why now (use the agent \
 diagnosis's customer_summary when there is one), and that they can accept or suggest another \
-date. Code Red jobs inside a customer blackout window need the customer's explicit OK; say so. \
+date. Write dates as "10 December" and check blackout dates against the tools. \
+Code Red jobs inside a customer blackout window need the customer's explicit OK; say so. \
 No internal costs or priorities. Drafts are sent only after a dispatcher approves them. Answer \
 with the list of drafted job ids."""
 
@@ -135,8 +140,8 @@ Today is {now:%A %Y-%m-%d}. The dispatcher reports:
 
 {text}
 
-Update the records, re-plan if the event affects the schedule, re-draft notifications that \
-the re-plan replaced, and brief the dispatcher on what changed."""
+Update the records, re-plan if the event affects the schedule, draft notifications for the jobs \
+that need a new customer message, and brief the dispatcher on what changed."""
 
 ASK_TASK = """\
 Today is {now:%A %Y-%m-%d}. Question from the dispatcher:

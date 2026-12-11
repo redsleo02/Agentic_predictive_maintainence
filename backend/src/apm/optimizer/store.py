@@ -1,7 +1,8 @@
 """Persist a plan as MaintenanceJob rows (+ reserved parts).
 
 Re-planning rules:
-- Confirmed (and later) jobs are never touched; the planner treats them as fixed.
+- Confirmed (and later) jobs are never touched; the planner treats them as fixed. Exception:
+  if their technician is absent that day, they are re-opened (``release_absent``).
 - An open job whose machine, failure mode, slot and technician are unchanged keeps its row,
   so notifications already sent for it stay valid.
 - Other open jobs are replaced. Their unsent drafts are deleted; notifications already sent
@@ -10,7 +11,7 @@ Re-planning rules:
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -24,9 +25,10 @@ from apm.db.models import (
     Notification,
     NotificationStatus,
     Skill,
+    TechnicianAbsence,
 )
 from apm.optimizer.model import Plan, PlanningJob
-from apm.optimizer.problem import Problem
+from apm.optimizer.problem import Problem, confirmed_jobs
 
 OPEN = [JobStatus.PROPOSED, JobStatus.SCHEDULED]
 
@@ -40,7 +42,6 @@ def store_plan(session: Session, problem: Problem, plan: Plan) -> list[Maintenan
         for j in existing
         if j.status == JobStatus.SCHEDULED
     }
-    now = datetime.now(UTC).replace(tzinfo=None)
     kept: set[int] = set()
     stored = []
     for job in problem.jobs:
@@ -53,7 +54,7 @@ def store_plan(session: Session, problem: Problem, plan: Plan) -> list[Maintenan
         if row is not None and row.id not in kept:
             kept.add(row.id)
         else:
-            row = MaintenanceJob(machine_id=job.machine_id, created_at=now)
+            row = MaintenanceJob(machine_id=job.machine_id, created_at=problem.plan_start)
             session.add(row)
         _fill(row, job, fm_id, problem, plan, v)
         session.flush()
@@ -81,6 +82,28 @@ def store_plan(session: Session, problem: Problem, plan: Plan) -> list[Maintenan
         session.execute(delete(MaintenanceJob).where(MaintenanceJob.id.in_(replaced)))
     session.flush()
     return stored
+
+
+def release_absent(session: Session, plan_start: datetime, days: int) -> list[int]:
+    """Re-open confirmed appointments whose technician is absent that day, so that the planner
+    can give them to somebody else. The customer has to be asked again."""
+    released = []
+    for job in confirmed_jobs(session, plan_start, days):
+        absences = session.scalars(
+            select(TechnicianAbsence).where(
+                TechnicianAbsence.technician_id == job.technician_id,
+                TechnicianAbsence.start < job.scheduled_end,
+                TechnicianAbsence.end > job.scheduled_start,
+            )
+        ).first()
+        if absences is None:
+            continue
+        job.status = JobStatus.SCHEDULED
+        for n in session.scalars(select(Notification).where(Notification.job_id == job.id)):
+            n.status = NotificationStatus.EXPIRED
+        released.append(job.id)
+    session.flush()
+    return released
 
 
 def _fill(row: MaintenanceJob, job: PlanningJob, fm_id, problem: Problem, plan: Plan, v) -> None:

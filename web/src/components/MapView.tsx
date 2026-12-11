@@ -9,6 +9,7 @@ export function MapView({ points }: { points: MapPoint[] }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  const fitted = useRef(false);
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -21,6 +22,7 @@ export function MapView({ points }: { points: MapPoint[] }) {
     return () => {
       map.current?.remove();
       map.current = null;
+      fitted.current = false;
     };
   }, []);
 
@@ -43,6 +45,10 @@ export function MapView({ points }: { points: MapPoint[] }) {
       marker.bindTooltip(tip);
       if (p.onClick) marker.on("click", p.onClick);
       marker.addTo(g);
+    }
+    if (points.length && !fitted.current) {
+      map.current?.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lon])), { padding: [24, 24], animate: false });
+      fitted.current = true;
     }
   }, [points]);
 

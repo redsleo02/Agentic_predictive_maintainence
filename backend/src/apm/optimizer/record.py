@@ -13,7 +13,7 @@ from apm.optimizer.evaluate import PlanScore, score_plan
 from apm.optimizer.model import Plan
 from apm.optimizer.problem import Problem, build_problem
 from apm.optimizer.solver import solve
-from apm.optimizer.store import store_plan
+from apm.optimizer.store import release_absent, store_plan
 
 
 def _kpis(score: PlanScore) -> dict:
@@ -31,6 +31,7 @@ def plan_week(
     threshold: float = 0.5,
 ) -> tuple[Problem, Plan, PlanScore, PlanScore]:
     """Build the week's problem, solve it, store the jobs and record the KPIs."""
+    release_absent(session, plan_start, horizon_days)
     problem = build_problem(session, plan_start, horizon_days, threshold)
     plan = (
         solve(problem, time_limit_s)

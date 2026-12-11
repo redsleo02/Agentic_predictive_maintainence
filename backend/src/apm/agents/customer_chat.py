@@ -7,7 +7,7 @@ to the dispatcher. Internal figures (priorities, costs, contract weights) are le
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
@@ -102,7 +102,11 @@ def my_machine(ctx: ToolContext, machine_id: int) -> dict:
         )).all()  # fmt: skip
     c = _customer(ctx)
     blocked = [
-        {"start": str(b.start.date()), "end": str(b.end.date()), "reason": b.reason}
+        {
+            "start": str(b.start.date()),
+            "last_day": str((b.end - timedelta(days=1)).date()),
+            "reason": b.reason,
+        }
         for b in c.blackout_windows
         if b.end > ctx.now and b.machine_id in (None, m.id) and b.site_id in (None, m.site_id)
     ]

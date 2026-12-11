@@ -72,7 +72,7 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 - Machine 10 is the best example: it stands still and the model gives no cause; the diagnosis
   agent found the clogged oil separator, with evidence from the sensors.
 - Type an event: "Lea Hoffmann called in sick for Tuesday" → the agent records the
-  absence, re-plans (her visit at Bodensee Glas goes to another technician) and explains
+  absence, re-plans (her visit at Bodensee Glas moves, already confirmed or not) and explains
   what changed.
 
 ## 6. Spare parts (1 min)

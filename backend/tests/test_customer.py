@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from apm.agents.tools import ToolContext, draft_customer_notification
+from apm.agents.tools import ToolContext, ToolError, draft_customer_notification, run_planner
 from apm.api import create_app
 from apm.db import session_scope
 from apm.db.models import (
@@ -14,6 +14,7 @@ from apm.db.models import (
     MaintenanceJob,
     Notification,
     NotificationStatus,
+    TechnicianAbsence,
 )
 from apm.erp import MockSapAdapter
 from apm.optimizer import PlanningJob, naive_plan, solve
@@ -210,3 +211,40 @@ def test_solver_keeps_confirmed_appointments_fixed():
     nv = next(x for x in naive_plan(p).visits if x.job_key == "FIXED")
     assert nv.start == 2 * 1440 + 10 * 60
     assert MONDAY.weekday() == 0
+
+
+def test_confirmed_visit_moves_when_the_technician_is_absent(env):
+    client, engine = env
+    job_id, machine_id, cid = scheduled_jobs(engine)[0]
+    nid = send_proposal(client, engine, job_id)
+    client.post(f"/api/customer/{cid}/notifications/{nid}/accept")
+    with session_scope(engine) as s:
+        j = s.get(MaintenanceJob, job_id)
+        sick, day = j.technician_id, j.scheduled_start.replace(hour=0, minute=0)
+        s.add(TechnicianAbsence(technician_id=sick, start=day, end=day + timedelta(days=1),
+                                reason="sick"))  # fmt: skip
+    client.post("/api/plan")
+    with session_scope(engine) as s:
+        (j,) = s.scalars(
+            select(MaintenanceJob).where(MaintenanceJob.machine_id == machine_id)
+        ).all()
+        assert j.status != JobStatus.CONFIRMED
+        same_day = j.scheduled_start is not None and j.scheduled_start.date() == day.date()
+        assert not (j.technician_id == sick and same_day)
+        assert s.get(Notification, nid).status == NotificationStatus.EXPIRED
+
+
+def test_one_customer_message_per_job(env):
+    client, engine = env
+    job_id, _, _ = scheduled_jobs(engine)[0]
+    with session_scope(engine) as s:
+        ctx = ToolContext(session=s, now=NOW)
+        draft_customer_notification(ctx, job_id, "First text.")
+        draft_customer_notification(ctx, job_id, "Better text.")
+        (n,) = s.scalars(select(Notification).where(Notification.job_id == job_id)).all()
+        assert n.payload["message"] == "Better text."
+        n.status = NotificationStatus.SENT
+        s.flush()
+        with pytest.raises(ToolError, match="already has"):
+            draft_customer_notification(ctx, job_id, "Again.")
+        assert job_id not in run_planner(ctx)["jobs_needing_a_customer_message"]

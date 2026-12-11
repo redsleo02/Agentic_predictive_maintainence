@@ -221,7 +221,7 @@ function RunLine({ run, onOpen }: { run: AgentRun; onOpen: (id: number) => void 
         <span className={`tl-state ${state}`}>{run.running && <span className="pulse" />}{state}</span>
       </div>
       <div className="small muted">
-        #{run.run_id} · {new Date(run.started_at).toLocaleString("en-GB")} · {run.tool_count} tool calls · {run.model}
+        #{run.run_id} · {new Date(`${run.started_at}Z`).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · {run.tool_count} tool calls · {run.model}
       </div>
       {!run.running && firstLine && <div className="small tl-text">{firstLine.slice(0, 180)}</div>}
     </div>

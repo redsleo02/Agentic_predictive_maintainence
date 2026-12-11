@@ -114,7 +114,7 @@ function DiagnosisView({ d }: { d: Diagnosis }) {
       <p>{d.summary}</p>
       {d.evidence.length > 0 && <ul className="small">{d.evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
       <p><strong>On site:</strong> {d.recommended_action}</p>
-      <p className="small muted">Customer wording: “{d.customer_summary}” · {new Date(d.created_at).toLocaleDateString("en-GB")}{d.run_id ? ` · run ${d.run_id}` : ""}</p>
+      <p className="small muted">Customer wording: “{d.customer_summary}” {d.run_id ? ` · run ${d.run_id}` : ""}</p>
     </>
   );
 }

@@ -220,7 +220,11 @@ def get_machine_details(ctx: ToolContext, machine_id: int) -> dict:
     ha = latest_assessments(s).get(machine_id)
     fm = s.get(FailureMode, ha.failure_mode_id) if ha and ha.failure_mode_id else None
     blackouts = [
-        {"start": str(b.start.date()), "end": str(b.end.date()), "reason": b.reason}
+        {
+            "start": str(b.start.date()),
+            "last_day": str((b.end - timedelta(days=1)).date()),
+            "reason": b.reason,
+        }
         for b in c.blackout_windows
         if b.end > ctx.now and b.site_id in (None, m.site_id) and b.machine_id in (None, m.id)
     ]
@@ -351,6 +355,14 @@ def check_parts(ctx: ToolContext, sku: str | None) -> dict:
 # --------------------------------------------------------------------------- write tools
 
 
+def _message_status(s: Session, job_id: int) -> str | None:
+    """ "draft" or "sent" if the customer message for this job exists, else None."""
+    statuses = s.scalars(select(Notification.status).where(Notification.job_id == job_id)).all()
+    if NotificationStatus.SENT in statuses or NotificationStatus.ACCEPTED in statuses:
+        return "sent"
+    return "draft" if NotificationStatus.PENDING in statuses else None
+
+
 def run_planner(ctx: ToolContext) -> dict:
     s = ctx.session
     problem, _, opt, naive = plan_week(s, ctx.now, 6, ctx.planner_time_limit_s)
@@ -364,6 +376,9 @@ def run_planner(ctx: ToolContext) -> dict:
     return {
         "scheduled": [_job_dict(s, j) for j in jobs if j.status == JobStatus.SCHEDULED],
         "not_scheduled": [_job_dict(s, j) for j in jobs if j.status == JobStatus.PROPOSED],
+        "jobs_needing_a_customer_message": [
+            j.id for j in jobs if j.status == JobStatus.SCHEDULED and not _message_status(s, j.id)
+        ],
         "kpis": {
             "jobs_scheduled": f"{opt.jobs_scheduled}/{opt.jobs_total}",
             "production_stop_h": round(opt.production_stop_h, 1),
@@ -464,6 +479,9 @@ def draft_customer_notification(ctx: ToolContext, job_id: int, message: str) -> 
         raise ToolError(f"Job {job_id} does not exist")
     if j.status != JobStatus.SCHEDULED:
         raise ToolError(f"Job {job_id} is not scheduled (status {j.status.value})")
+    if _message_status(s, j.id) == "sent":
+        raise ToolError(f"The customer already has the message for job {job_id} and its slot is "
+                        "unchanged; no new draft needed")  # fmt: skip
     info = _job_dict(s, j)
     m = s.get(Machine, j.machine_id)
     urgency = (
@@ -483,9 +501,16 @@ def draft_customer_notification(ctx: ToolContext, job_id: int, message: str) -> 
         "message": message,
         "actions": ["accept", "reschedule"],
     }  # fmt: skip
-    n = Notification(customer_id=m.site.customer_id, job_id=j.id, channel="email",
-                     status=NotificationStatus.PENDING, payload=payload)  # fmt: skip
-    s.add(n)
+    n = s.scalars(
+        select(Notification).where(
+            Notification.job_id == j.id, Notification.status == NotificationStatus.PENDING
+        )
+    ).first()
+    if n is None:
+        n = Notification(customer_id=m.site.customer_id, job_id=j.id, channel="email",
+                         status=NotificationStatus.PENDING, payload=payload)  # fmt: skip
+        s.add(n)
+    n.payload = payload  # one draft per job: a new text replaces the old one
     s.flush()
     return {"notification_id": n.id, "status": "draft (not sent)", "payload": payload}
 
@@ -637,8 +662,9 @@ TOOLS: list[Tool] = [
          check_parts),
     Tool("run_planner",
          "Re-plan the week (Mon-Sat) with the optimizer from the latest health assessments and "
-         "current absences, blackouts and stock. Replaces all unconfirmed jobs and their "
-         "notification drafts. Returns the schedule and KPIs vs. naive dispatching.",
+         "current absences, blackouts and stock. Jobs whose slot and technician stay the same "
+         "keep their id and customer message; changed ones get a new id and need a new message "
+         "(jobs_needing_a_customer_message). Returns the schedule and KPIs vs. naive dispatching.",
          {}, run_planner, writes=True),
     Tool("plan_parts_orders",
          "Run spare parts planning: forecast demand (planned jobs, predicted failures, normal "

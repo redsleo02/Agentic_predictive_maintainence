@@ -146,12 +146,12 @@ input[type="text"], textarea { font: inherit; width: 100%; padding: 8px; border:
 .small-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 
 /* schedule timeline */
-.timeline { display: grid; grid-template-columns: 170px repeat(var(--days), minmax(110px, 1fr)); border-top: 1px solid var(--grid); }
-.timeline .head { font-size: 12px; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--axis); }
-.timeline .tech { padding: 8px; border-bottom: 1px solid var(--grid); font-size: 13px; }
-.timeline .cell { position: relative; border-bottom: 1px solid var(--grid); border-left: 1px solid var(--grid); min-height: 58px; }
-.timeline .cell.absent { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--hover) 6px 12px); }
-.timeline .cell { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+.week-plan { display: grid; grid-template-columns: 170px repeat(var(--days), minmax(110px, 1fr)); border-top: 1px solid var(--grid); }
+.week-plan .head { font-size: 12px; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--axis); }
+.week-plan .tech { padding: 8px; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.week-plan .cell { position: relative; border-bottom: 1px solid var(--grid); border-left: 1px solid var(--grid); min-height: 58px; }
+.week-plan .cell.absent { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--hover) 6px 12px); }
+.week-plan .cell { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
 .visit { border-radius: 4px; background: var(--series-1-wash); border-left: 3px solid var(--series-1); padding: 3px 6px; font-size: 11px; color: var(--text-primary); cursor: pointer; line-height: 1.35; }
 .visit.red { border-left-color: var(--critical); }
 .visit:hover { filter: brightness(0.96); }
