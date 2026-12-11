@@ -54,7 +54,8 @@ def main(argv: list[str] | None = None) -> None:
         "--show-truth", action="store_true", help="Compare with simulator ground truth"
     )
     ass.add_argument(
-        "--agent", action="store_true",
+        "--agent",
+        action="store_true",
         help="Then let the coordination agent react (diagnoses, priorities, plan; uses Claude)",
     )
 
@@ -345,7 +346,7 @@ def _cmd_agent(engine, args) -> None:
             print(f"\n{run.final_text}")
             return
         ctx = ToolContext(session=session, now=latest_run(session).reference_date)
-        agent = MaintenanceAgent(ctx, model=args.model, effort=args.effort)
+        agent = MaintenanceAgent(ctx, model=args.model, effort=args.effort, checkpoint=True)
         if args.agent_command == "weekly-plan":
             result = agent.weekly_plan()
         elif args.agent_command == "event":

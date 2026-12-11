@@ -157,8 +157,11 @@ def forward_request_to_dispatcher(
                           status="open", run_id=ctx.run_id)  # fmt: skip
     ctx.session.add(r)
     ctx.session.flush()
-    return {"request_id": r.id, "status": "forwarded to the AeroComp service team",
-            "next": "The dispatcher reviews it and confirms a new slot."}
+    return {
+        "request_id": r.id,
+        "status": "forwarded to the AeroComp service team",
+        "next": "The dispatcher reviews it and confirms a new slot.",
+    }
 
 
 CUSTOMER_TOOLS: list[Tool] = [

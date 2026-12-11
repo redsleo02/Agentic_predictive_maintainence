@@ -98,8 +98,9 @@ def create_app(
 
     def new_agent(s: Session, **kw) -> MaintenanceAgent:
         client = agent_client_factory() if agent_client_factory else None
+        # checkpoint: never keep the database locked while waiting for Claude
         return MaintenanceAgent(ToolContext(session=s, now=_now(s), planner_time_limit_s=5),
-                                client=client, **kw)  # fmt: skip
+                                client=client, checkpoint=True, **kw)  # fmt: skip
 
     def db() -> Iterator[Session]:
         with session_scope(engine) as s:
@@ -316,17 +317,26 @@ def create_app(
     @app.post("/api/sap/sync")
     def sap_sync(advance_days: int = 0, s: Session = Depends(db)) -> dict:
         """Sync with (mock) SAP. ``advance_days`` lets deliveries arrive in the demo."""
+        # Look before the sync: it marks parts that arrive as available.
+        waiting = s.scalars(
+            select(JobPart)
+            .join(MaintenanceJob, MaintenanceJob.id == JobPart.job_id)
+            .where(JobPart.available.is_(False),
+                   MaintenanceJob.status.not_in([JobStatus.DONE, JobStatus.CANCELLED]))
+        ).all()  # fmt: skip
         result = sync_erp(s, erp, (_now(s) + timedelta(days=advance_days)).date())
         received = result.get("received") or []
-        waiting = s.scalars(select(JobPart).where(JobPart.available.is_(False))).all()
-        if received and waiting:
-            s.commit()  # the agent works in its own session
+        skus = {r["sku"] for r in received}
+        supplied = [jp for jp in waiting if s.get(Part, jp.part_id).sku in skus]
+        if supplied:
             items = ", ".join(f"{r['qty']}x {r['sku']}" for r in received)
+            jobs = ", ".join(str(i) for i in sorted({jp.job_id for jp in supplied}))
+            s.commit()  # the agent works in its own session
             result["agent_triggered"] = triggers.fire(
                 "parts_delivery",
-                f"SAP delivered: {items}. {len(waiting)} part reservations of open jobs were "
-                "waiting for stock. Check whether waiting jobs can now be planned, re-plan if so, "
-                "and draft notifications for newly scheduled jobs.")  # fmt: skip
+                f"SAP delivered: {items}. Jobs that were waiting for these parts: {jobs}. Check "
+                "whether they can now be planned, re-plan if so, and draft notifications for "
+                "newly scheduled jobs.")  # fmt: skip
         return result
 
     @app.get("/api/sap/status")
@@ -436,8 +446,12 @@ def create_app(
     @app.get("/api/agent/status")
     def agent_status(s: Session = Depends(db)) -> dict:
         running = s.scalars(select(AgentRun).where(AgentRun.finished_at.is_(None))).all()
-        return {"triggers_enabled": triggers.enabled, "queued": triggers.pending,
-                "running": [r.id for r in running], "last_error": triggers.last_error}
+        return {
+            "triggers_enabled": triggers.enabled,
+            "queued": triggers.pending,
+            "running": [r.id for r in running],
+            "last_error": triggers.last_error,
+        }
 
     @app.get("/api/agent/runs/{run_id}")
     def agent_run(run_id: int, s: Session = Depends(db)) -> dict:
@@ -455,8 +469,12 @@ def create_app(
         if kind in ("weekly-plan", "event"):
             # Long multi-agent runs go to the background worker; the portal follows them in
             # the agent timeline.
-            triggers.fire("manual", body.text if body else "",
-                          kind="weekly_plan" if kind == "weekly-plan" else "event", force=True)
+            triggers.fire(
+                "manual",
+                body.text if body else "",
+                kind="weekly_plan" if kind == "weekly-plan" else "event",
+                force=True,
+            )
             return {"queued": True, "kind": kind}
         try:
             result = new_agent(s).ask(body.text)
@@ -464,9 +482,7 @@ def create_app(
             hint = ""
             if "auth" in type(e).__name__.lower() or "api_key" in str(e).lower():
                 hint = " Sign in with `ant auth login` (or set ANTHROPIC_API_KEY) and restart."
-            raise HTTPException(
-                502, f"Agent could not run: {type(e).__name__}: {e}.{hint}"
-            ) from e
+            raise HTTPException(502, f"Agent could not run: {type(e).__name__}: {e}.{hint}") from e
         return _run_dict(s.get(AgentRun, result.run_id), actions=True)
 
     @app.post("/api/jobs/{job_id}/{action}")
@@ -480,8 +496,11 @@ def create_app(
             j.status, j.completed_at = JobStatus.DONE, j.scheduled_end or _now(s)
             m = s.get(Machine, j.machine_id)
             m.status = MachineStatus.RUNNING
-            for adj in s.scalars(select(PriorityAdjustment).where(
-                    PriorityAdjustment.machine_id == m.id, PriorityAdjustment.active.is_(True))):
+            for adj in s.scalars(
+                select(PriorityAdjustment).where(
+                    PriorityAdjustment.machine_id == m.id, PriorityAdjustment.active.is_(True)
+                )
+            ):
                 adj.active = False  # job done: the adjustment has served  # fmt: skip
             used = consume_job_parts(s, j, erp)
             return {"job_id": job_id, "status": j.status.value, "parts_used": used}

@@ -586,8 +586,11 @@ def adjust_priority(ctx: ToolContext, machine_id: int, factor: float, reason: st
         raise ToolError(f"factor must be between {MIN_FACTOR} and {MAX_FACTOR}")
     if not reason.strip():
         raise ToolError("Give a reason; it is shown to the dispatcher")
-    for old in s.scalars(select(PriorityAdjustment).where(
-            PriorityAdjustment.machine_id == machine_id, PriorityAdjustment.active.is_(True))):
+    for old in s.scalars(
+        select(PriorityAdjustment).where(
+            PriorityAdjustment.machine_id == machine_id, PriorityAdjustment.active.is_(True)
+        )
+    ):
         old.active = False  # fmt: skip
     if abs(factor - 1.0) < 1e-9:
         s.flush()

@@ -45,8 +45,10 @@ def _delegate(ctx: ToolContext, role: str, task: str):
     except ToolError:
         raise
     except Exception as e:  # API or network error inside the sub-agent
-        raise ToolError(f"The {role} agent failed ({type(e).__name__}: {e}); "
-                        "do the step yourself with the direct tools or report it.") from e
+        raise ToolError(
+            f"The {role} agent failed ({type(e).__name__}: {e}); "
+            "do the step yourself with the direct tools or report it."
+        ) from e
 
 
 def delegate_diagnosis(ctx: ToolContext, machine_ids: list[int], focus: str | None) -> dict:

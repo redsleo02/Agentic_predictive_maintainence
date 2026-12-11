@@ -277,8 +277,12 @@ def customer_router(
         if triggers is not None and triggers.enabled:
             # The coordinator reviews the new plan and writes the new proposal itself.
             s.commit()
-            new = (f"The re-plan moved it to {new_job.scheduled_start:%a %d.%m. %H:%M} "
-                   f"(job {new_job.id})." if new_job else "The re-plan found no slot this week.")
+            new = (
+                f"The re-plan moved it to {new_job.scheduled_start:%a %d.%m. %H:%M} "
+                f"(job {new_job.id})."
+                if new_job
+                else "The re-plan found no slot this week."
+            )
             triggers.fire("customer_reschedule",
                           f"{c.name} declined the proposed slot for machine {machine.id} "
                           f"(reason: {body.reason}); they cannot have maintenance {span}. A strict "

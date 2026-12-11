@@ -22,7 +22,9 @@ DEFAULT_DATABASE_URL = "sqlite:///apm.db"
 
 def get_engine(url: str | None = None, echo: bool = False) -> Engine:
     url = url or os.environ.get("APM_DATABASE_URL", DEFAULT_DATABASE_URL)
-    engine = create_engine(url, echo=echo)
+    # SQLite allows one writer at a time: wait for it instead of failing after 5 s.
+    args = {"timeout": 30} if url.startswith("sqlite") else {}
+    engine = create_engine(url, echo=echo, connect_args=args)
     if engine.dialect.name == "sqlite":
         # SQLite ignores foreign keys unless enabled per connection.
         @event.listens_for(engine, "connect")

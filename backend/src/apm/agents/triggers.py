@@ -47,10 +47,12 @@ class AgentTriggers:
         self._lock = threading.Lock()
         self.processed = 0
         self.last_error: str | None = None
+        self._starting = False  # event picked up, its run not stored yet
 
     @property
     def pending(self) -> int:
-        return self._queue.qsize()
+        """Events that have no stored run yet."""
+        return self._queue.qsize() + self._starting
 
     def fire(self, trigger: str, text: str, kind: str = "trigger", force: bool = False) -> bool:
         """Queue an agent run. Returns False when automatic runs are switched off (``force``
@@ -76,6 +78,9 @@ class AgentTriggers:
         threading.Thread(target=_join, daemon=True).start()
         done.wait(timeout)
 
+    def _run_stored(self) -> None:
+        self._starting = False
+
     def run_now(self, event: TriggerEvent) -> int | None:
         """Process one event synchronously; returns the run id."""
         from apm.agents import MaintenanceAgent, ToolContext
@@ -86,6 +91,7 @@ class AgentTriggers:
                               planner_time_limit_s=self.planner_time_limit_s)  # fmt: skip
             client = self.client_factory() if self.client_factory else None
             agent = MaintenanceAgent(ctx, client=client, checkpoint=True, trigger=event.trigger)
+            agent.on_start = self._run_stored
             if event.kind == "weekly_plan":
                 return agent.weekly_plan().run_id
             if event.kind == "event":
@@ -94,6 +100,7 @@ class AgentTriggers:
                 from apm.agents.prompts import DIAGNOSIS_TASK
 
                 sub = agent.sub_agent()
+                sub.on_start = self._run_stored
                 task = DIAGNOSIS_TASK.format(now=ctx.now, machine_ids=event.text, focus="")
                 return sub.run_role("diagnosis", task).run_id
             return agent.on_trigger(event.trigger, event.text).run_id
@@ -104,10 +111,15 @@ class AgentTriggers:
             try:
                 if event is None:
                     return
+                self._starting = True
                 self.run_now(event)
                 self.processed += 1
+                self.last_error = None
             except Exception as e:  # recorded on the run; keep the worker alive
-                self.last_error = f"{type(e).__name__}: {e}"
+                self.last_error = (
+                    f"{event.trigger}: {type(e).__name__}: {(str(e).splitlines() or [''])[0]}"
+                )
                 log.exception("Agent trigger %s failed", event.trigger if event else "?")
             finally:
+                self._starting = False
                 self._queue.task_done()

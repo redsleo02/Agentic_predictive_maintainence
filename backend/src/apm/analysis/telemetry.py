@@ -65,7 +65,8 @@ def sensor_history(tel: pd.DataFrame, info: MachineInfo, now: pd.Timestamp, days
         b_mean, b_std = float(base.mean()), float(base.std())
         last3 = recent.dropna().tail(3)
         change = (
-            None if last3.empty or not np.isfinite(b_std) or b_std == 0 or not np.isfinite(b_mean)
+            None
+            if last3.empty or not np.isfinite(b_std) or b_std == 0 or not np.isfinite(b_mean)
             else round((float(last3.median()) - b_mean) / b_std, 1)
         )
         entry = {
@@ -80,7 +81,8 @@ def sensor_history(tel: pd.DataFrame, info: MachineInfo, now: pd.Timestamp, days
                                                   for v in z]  # fmt: skip
             slope = feats[f"slope_{sig}"].reindex(dates).dropna()
             entry["trend_sigma_per_day_last_7d"] = (
-                None if slope.empty else round(float(slope.iloc[-1]), 2))
+                None if slope.empty else round(float(slope.iloc[-1]), 2)
+            )
         signals[sig] = entry
     return {
         "machine_id": machine_id,

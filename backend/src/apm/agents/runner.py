@@ -75,6 +75,7 @@ class MaintenanceAgent:
         # Commit after every step (background runs): progress is visible to the portal
         # while the run is going, and SQLite is not locked for the whole run.
         self.checkpoint = checkpoint
+        self.on_start = None  # called once the run is stored
 
     # ------------------------------------------------------------------ entry points
 
@@ -142,6 +143,8 @@ class MaintenanceAgent:
         session.flush()
         self.ctx.runner, self.ctx.run_id = self, run.id
         self._save()
+        if self.on_start:
+            self.on_start()
         try:
             return self._loop(run, tools, system, messages or [{"role": "user", "content": task}])
         except Exception as e:
@@ -232,5 +235,5 @@ class MaintenanceAgent:
         self.ctx.session.add(AgentAction(run_id=run.id, seq=seq, tool=block.name, input=inp,
                                          output=output, is_error=is_error,
                                          created_at=_now()))  # fmt: skip
-        self.ctx.session.flush()
+        self._save()  # background runs: release the database before the next (slow) tool
         return output, is_error

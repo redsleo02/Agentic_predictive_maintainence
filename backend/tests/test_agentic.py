@@ -1,5 +1,8 @@
 """Step-1 agentic features: diagnosis, priority adjustments, delegation, triggers, chat."""
 
+import sqlite3
+import threading
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,8 +26,13 @@ from apm.db.models import (
     AgentRun,
     Customer,
     DispatcherRequest,
+    JobPart,
     Machine,
+    MaintenanceJob,
+    OrderStatus,
+    Part,
     PriorityAdjustment,
+    PurchaseOrder,
 )
 from apm.erp import MockSapAdapter
 from apm.optimizer.problem import build_problem
@@ -100,10 +108,19 @@ def test_coordinator_delegates_to_diagnosis_agent(session):
     steps = [
         reply(tool("delegate_diagnosis", machine_ids=[mid], focus=None)),
         # diagnosis sub-agent
-        reply(tool("save_diagnosis", machine_id=mid, failure_mode="UNCLEAR",
-                   agrees_with_model=False, confidence="low", summary="Data is weak.",
-                   evidence=["no clear trend"], recommended_action="Inspect.",
-                   customer_summary="We will take a look.")),  # fmt: skip
+        reply(
+            tool(
+                "save_diagnosis",
+                machine_id=mid,
+                failure_mode="UNCLEAR",
+                agrees_with_model=False,
+                confidence="low",
+                summary="Data is weak.",
+                evidence=["no clear trend"],
+                recommended_action="Inspect.",
+                customer_summary="We will take a look.",
+            )
+        ),  # fmt: skip
         reply(text(f"{mid}: UNCLEAR, low")),
         # back in the coordinator
         reply(text("**Situation** Diagnosed.")),
@@ -115,7 +132,11 @@ def test_coordinator_delegates_to_diagnosis_agent(session):
     sub_req = client.calls[1]
     assert sub_req["model"] == SUBAGENT_MODEL and sub_req["output_config"] == {"effort": "low"}
     assert {t["name"] for t in sub_req["tools"]} == {
-        "get_machine_details", "get_sensor_history", "get_service_history", "save_diagnosis"}
+        "get_machine_details",
+        "get_sensor_history",
+        "get_service_history",
+        "save_diagnosis",
+    }
     delegated = client.tool_results(3)[0]["content"]
     assert '"UNCLEAR"' in delegated
 
@@ -136,8 +157,10 @@ def test_failed_sub_agent_becomes_tool_error(session):
     assert a.weekly_plan().text == "Done."
     res = client.tool_results(2)[0]
     assert res["is_error"] and "diagnosis agent failed" in res["content"]
-    assert session.scalars(select(AgentRun).where(AgentRun.role == "diagnosis")).one(
-    ).stop_reason == "error"
+    assert (
+        session.scalars(select(AgentRun).where(AgentRun.role == "diagnosis")).one().stop_reason
+        == "error"
+    )
 
 
 def test_customer_tools_are_scoped(session):
@@ -173,11 +196,17 @@ def test_customer_chat_endpoint_and_hand_over(pipeline_engine, tmp_path):
     script[:] = [reply(tool("forward_request_to_dispatcher", machine_id=mid,
                             request="Move visit to Friday", preferred_dates="Friday")),
                  reply(text("I forwarded it; the team will confirm."))]  # fmt: skip
-    r = client.post(f"/api/customer/{cid}/chat",
-                    json={"messages": [{"role": "user", "text": "Can you move my visit?"}]})
+    r = client.post(
+        f"/api/customer/{cid}/chat",
+        json={"messages": [{"role": "user", "text": "Can you move my visit?"}]},
+    )
     assert r.status_code == 200 and "forwarded" in r.json()["reply"]
-    assert client.post(f"/api/customer/{cid}/chat",
-                       json={"messages": [{"role": "assistant", "text": "hi"}]}).status_code == 400
+    assert (
+        client.post(
+            f"/api/customer/{cid}/chat", json={"messages": [{"role": "assistant", "text": "hi"}]}
+        ).status_code
+        == 400
+    )
 
     req = client.get("/api/inbox").json()["requests"][0]
     assert req["machine_id"] == mid and req["status"] == "open"
@@ -189,7 +218,8 @@ def test_customer_chat_endpoint_and_hand_over(pipeline_engine, tmp_path):
     # Hand to agent: queued even with automatic triggers off, processed in the background.
     script[:] = [reply(text("Recorded the blocked day and re-planned."))]
     assert client.post(f"/api/requests/{req['request_id']}/agent").json()["status"] == (
-        "handed_to_agent")
+        "handed_to_agent"
+    )
     app.state.triggers.wait(30)
     runs = client.get("/api/agent/runs").json()
     assert runs[0]["trigger"] == "customer_request" and not runs[0]["running"]
@@ -204,10 +234,150 @@ def test_trigger_queue_is_off_by_default(pipeline_engine):
 
 
 def test_trigger_run_now_records_trigger(pipeline_engine):
-    t = AgentTriggers(pipeline_engine, enabled=True,
-                      client_factory=lambda: FakeClient(None, [reply(text("Nothing to do."))]))
+    t = AgentTriggers(
+        pipeline_engine,
+        enabled=True,
+        client_factory=lambda: FakeClient(None, [reply(text("Nothing to do."))]),
+    )
     run_id = t.run_now(TriggerEvent("parts_delivery", "SAP delivered 2x SKU"))
     with session_scope(pipeline_engine) as s:
         run = s.get(AgentRun, run_id)
         assert (run.kind, run.trigger, run.stop_reason) == ("trigger", "parts_delivery", "end_turn")
         assert "parts delivery" in run.task
+
+
+# --------------------------------------------------------------------------- concurrency
+
+
+class WritingClient(FakeClient):
+    """Writes from a second connection during every Claude call, as a portal user would."""
+
+    def __init__(self, engine, steps):
+        super().__init__(None, steps)
+        self.path = engine.url.database
+
+    def create(self, **kwargs):
+        with sqlite3.connect(self.path, timeout=0.2) as other:
+            other.execute("UPDATE part SET stock_qty = stock_qty")
+        return super().create(**kwargs)
+
+
+def test_portal_stays_writable_while_the_assistants_wait_for_claude(pipeline_engine, tmp_path):
+    with session_scope(pipeline_engine) as s:
+        cid = s.scalars(select(Customer).order_by(Customer.id)).first().id
+    script = []
+    app = create_app(
+        pipeline_engine,
+        web_dist=None,
+        erp=MockSapAdapter(tmp_path / "sap.json"),
+        agent_client_factory=lambda: WritingClient(pipeline_engine, script),
+    )
+    client = TestClient(app)
+    forward = tool(
+        "forward_request_to_dispatcher", machine_id=None, request="Call me", preferred_dates=None
+    )
+    script[:] = [reply(forward), reply(text("Forwarded."))]
+    r = client.post(
+        f"/api/customer/{cid}/chat", json={"messages": [{"role": "user", "text": "Call me"}]}
+    )
+    assert r.status_code == 200, r.text
+
+    script[:] = [reply(tool("get_fleet_overview")), reply(text("Fine."))]
+    r = client.post("/api/agent/ask", json={"text": "All good?"})
+    assert r.status_code == 200, r.text
+
+
+def test_background_run_releases_the_database_after_every_tool(pipeline_engine, monkeypatch):
+    """Two tools in one turn: the first one's writes must not block others during the second."""
+    from dataclasses import replace
+
+    from apm.agents import runner
+
+    with session_scope(pipeline_engine) as s:
+        _, job = candidate(s)
+        mid = job.machine_id
+
+    def slow_tool(ctx):
+        with sqlite3.connect(pipeline_engine.url.database, timeout=0.2) as other:
+            other.execute("UPDATE part SET stock_qty = stock_qty")
+        return {"ok": True}
+
+    tools = [
+        replace(t, fn=slow_tool) if t.name == "run_planner" else t for t in runner.COORDINATOR_TOOLS
+    ]
+    monkeypatch.setattr(runner, "COORDINATOR_TOOLS", tools)
+    steps = [
+        reply(
+            tool("adjust_priority", machine_id=mid, factor=1.2, reason="test"), tool("run_planner")
+        ),
+        reply(text("Done.")),
+    ]
+    t = AgentTriggers(pipeline_engine, True, client_factory=lambda: FakeClient(None, steps))
+    run_id = t.run_now(TriggerEvent("customer_reschedule", "x"))
+    with session_scope(pipeline_engine) as s:
+        assert s.get(AgentRun, run_id).stop_reason == "end_turn"
+
+
+def test_database_waits_for_other_writers(pipeline_engine):
+    with pipeline_engine.connect() as c:
+        assert c.exec_driver_sql("PRAGMA busy_timeout").scalar() >= 30_000
+
+
+def test_status_shows_an_event_from_the_moment_it_is_picked_up(pipeline_engine):
+    started, go = threading.Event(), threading.Event()
+
+    def factory():
+        started.set()  # before the run is stored
+        go.wait(10)
+        return FakeClient(None, [reply(text("ok"))])
+
+    t = AgentTriggers(pipeline_engine, True, client_factory=factory)
+    t.last_error = "old"
+    t.fire("parts_delivery", "x")
+    assert started.wait(10)
+    assert t.pending == 1
+    go.set()
+    t.wait(30)
+    assert t.pending == 0 and t.last_error is None
+
+
+# --------------------------------------------------------------------------- SAP delivery
+
+
+@pytest.mark.parametrize("waiting", [True, False])
+def test_delivery_triggers_the_agent_only_for_waiting_jobs(pipeline_engine, tmp_path, waiting):
+    sap = MockSapAdapter(tmp_path / "sap.json")
+    script = [reply(text("Re-planned."))]
+    app = create_app(
+        pipeline_engine,
+        web_dist=None,
+        erp=sap,
+        agent_triggers=True,
+        agent_client_factory=lambda: FakeClient(None, list(script)),
+    )
+    client = TestClient(app)
+    client.post("/api/plan")
+    with session_scope(pipeline_engine) as s:
+        now = latest_run(s).reference_date
+        job = s.scalars(select(MaintenanceJob)).first()
+        part = s.scalars(select(Part).order_by(Part.id)).first()
+        for jp in s.scalars(select(JobPart)):
+            s.delete(jp)
+        part.stock_qty = 0
+        s.flush()
+        if waiting:
+            s.add(JobPart(job_id=job.id, part_id=part.id, quantity=1, available=False))
+        s.add(
+            PurchaseOrder(
+                part_id=part.id,
+                quantity=2,
+                status=OrderStatus.APPROVED,
+                created_at=now,
+                expected_delivery=now.date() + timedelta(days=3),
+            )
+        )
+    client.post("/api/sap/sync")
+    r = client.post("/api/sap/sync?advance_days=30").json()
+    app.state.triggers.wait(30)
+    runs = [x for x in client.get("/api/agent/runs").json() if x["trigger"] == "parts_delivery"]
+    assert len(runs) == (1 if waiting else 0), r
