@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { chf, customerApi, PATTERN_LABELS, pct, type ChatMessage, type CustomerNotification } from "../../api";
+import { chf, customerApi, PATTERN_LABELS, pct, slotText, type ChatMessage, type CustomerNotification } from "../../api";
 import { Loading, StatTile, Status, useData } from "../../components/common";
+import { Markdown } from "../../components/Markdown";
 import { CustomerCalendarPage } from "./CustomerCalendar";
 import { CustomerSavings } from "./CustomerSavings";
 
@@ -17,9 +18,9 @@ export function CustomerPicker() {
       <h1>Connected Care</h1>
       <p className="subtitle">Customer portal · demo login: choose your company</p>
       {!data ? <Loading error={error} /> : (
-        <div className="card">
+        <div className="card" style={{ padding: 6 }}>
           {data.map((c) => (
-            <Link key={c.customer_id} to={`/customer/${c.customer_id}`} style={{ display: "block", padding: "10px 4px", borderBottom: "1px solid var(--grid)" }}>
+            <Link key={c.customer_id} to={`/customer/${c.customer_id}`} className="pick">
               {c.name} <span className="muted small">· {c.industry}</span>
             </Link>
           ))}
@@ -101,10 +102,10 @@ function Overview({ cid }: { cid: number; reloadKey?: string }) {
             {data.machines.map((m) => (
               <tr key={m.machine_id}>
                 <td>#{m.machine_id} {m.model}<div className="muted small">Serial {m.serial}</div></td>
-                <td>{m.site}</td>
+                <td className="nowrap">{m.site}</td>
                 <td><Status kind={m.state_kind}>{m.state}</Status>{m.health != null && <div className="muted small">health score {Math.round(m.health)}</div>}</td>
                 <td>{m.issue ?? "–"}{m.agent_note && <div className="muted small" style={{ maxWidth: 320 }}>{m.agent_note}</div>}</td>
-                <td>{m.next_visit ? <>{fmt(m.next_visit.start)}<div className="muted small">{m.next_visit.status === "confirmed" ? "confirmed" : "proposed"}</div></> : "–"}</td>
+                <td>{m.next_visit ? <><span className="nowrap">{fmt(m.next_visit.start)}</span><div className="muted small">{m.next_visit.status === "confirmed" ? "confirmed" : "proposed"}</div></> : "–"}</td>
                 <td className="num">{pct(m.availability_30d)}</td>
                 <td className="small">{PATTERN_LABELS[m.usage_pattern] ?? m.usage_pattern}</td>
               </tr>
@@ -143,7 +144,7 @@ function Assistant({ cid }: { cid: number }) {
       <p className="muted small">Questions about your machines and service visits. Requests to change a date go to our service team, who confirm them.</p>
       {messages.length > 0 && (
         <div className="chat">
-          {messages.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.text}</div>)}
+          {messages.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.role === "assistant" ? <Markdown text={m.text} /> : m.text}</div>)}
           {busy && <div className="msg assistant muted">…</div>}
         </div>
       )}
@@ -174,7 +175,7 @@ function Requests({ cid, onChange }: { cid: number; onChange: () => void }) {
       {msg && <div className="card" style={{ marginBottom: 16 }}>{msg}</div>}
       <h2>Waiting for your answer ({open.length})</h2>
       {open.length === 0 && <p className="muted">Nothing to answer right now.</p>}
-      <div className="grid cols-2" style={{ marginBottom: 24 }}>
+      <div className="grid cols-2" style={{ marginBottom: 24, alignItems: "start" }}>
         {open.map((n) => <RequestCard key={n.notification_id} cid={cid} n={n} onDone={done} />)}
       </div>
       <h2>History</h2>
@@ -185,7 +186,7 @@ function Requests({ cid, onChange }: { cid: number; onChange: () => void }) {
             <tbody>
               {history.map((n) => (
                 <tr key={n.notification_id}>
-                  <td>{n.machine}</td><td>{n.affected_part}</td><td>{n.slot}</td>
+                  <td>{n.machine}</td><td>{n.affected_part}</td><td className="nowrap">{slotText(n.slot)}</td>
                   <td>{{ accepted: "Accepted", reschedule_requested: "Asked for another date", expired: "Replaced by a newer proposal" }[n.status] ?? n.status}</td>
                 </tr>
               ))}
@@ -222,10 +223,10 @@ function RequestCard({ cid, n, onDone }: { cid: number; n: CustomerNotification;
     <div className="card">
       <div className="card-head"><strong>{n.machine}</strong><Status kind={urgency ?? "warning"}>urgency: {n.urgency}</Status></div>
       <p>{n.message}</p>
-      <table>
+      <table className="facts">
         <tbody>
           <tr><td className="muted">Work</td><td>{n.affected_part}</td></tr>
-          <tr><td className="muted">Proposed slot</td><td><strong>{n.slot}</strong></td></tr>
+          <tr><td className="muted">Proposed slot</td><td><strong>{slotText(n.slot)}</strong></td></tr>
           <tr><td className="muted">Expected duration</td><td>{n.predicted_duration_h} h (machine stopped)</td></tr>
           <tr><td className="muted">Technician</td><td>{n.technician ?? "–"}</td></tr>
           {n.parts.length > 0 && <tr><td className="muted">Parts</td><td className="small">{n.parts.join(", ")}</td></tr>}

@@ -293,6 +293,16 @@ export const pct = (v: number | null | undefined) => (v == null ? "–" : `${Mat
 export const dateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–";
 
+/** "2026-12-28" -> "28 Dec 2026". */
+export const dayText = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–";
+
+/** "Mon 2026-12-07 08:22 - 10:22" -> "Mon 7 Dec, 08:22–10:22". */
+export const slotText = (slot: string | null | undefined) =>
+  (slot ?? "–")
+    .replace(/(\d{4}-\d{2}-\d{2}) /, (_, d: string) => `${new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, `)
+    .replace(/(\d{2}:\d{2}) - (\d{2}:\d{2})/, "$1–$2");
+
 // ---------------------------------------------------------------- customer portal
 
 export type CustomerOverview = {

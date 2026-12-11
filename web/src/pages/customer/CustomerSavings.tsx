@@ -78,7 +78,7 @@ export function CustomerSavings({ cid }: { cid: number }) {
                 Each of these would have become a breakdown. Fixed during a planned visit instead, they save you about{" "}
                 <strong>{chf(caughtValue)}</strong> in lost production.
               </p>
-              <table>
+              <table className="wrap-head">
                 <thead><tr><th>Machine</th><th>Fault found</th><th>Found on</th><th>Status</th><th className="num">Downtime avoided</th><th className="num">Saving</th></tr></thead>
                 <tbody>
                   {v.caught_early.map((c) => (

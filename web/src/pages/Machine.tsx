@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, dateTime, chf, pct, type Diagnosis } from "../api";
+import { api, dateTime, chf, dayText, pct, type Diagnosis } from "../api";
 import { LineChart } from "../components/charts";
 import { HealthStatus, Loading, StatTile, Tier, useData } from "../components/common";
 
@@ -32,7 +32,7 @@ export function Machine() {
     <>
       <h1>Machine #{m.machine_id} · {m.model}</h1>
       <p className="subtitle">
-        Serial {m.serial} · {m.customer.name}, {m.site.city} · Connected Care ({chf(m.annual_fee_chf)} / year) · <Tier tier={m.customer.contract_tier} /> SLA · installed {m.installed} ·{" "}
+        Serial {m.serial} · {m.customer.name}, {m.site.city} · Connected Care ({chf(m.annual_fee_chf)} / year) · <Tier tier={m.customer.contract_tier} /> SLA · installed {dayText(m.installed)} ·{" "}
         {Math.round(m.running_hours).toLocaleString("en-GB")} running hours · {m.usage_pattern.replace(/_/g, " ")}
       </p>
 
@@ -60,7 +60,7 @@ export function Machine() {
           {m.upcoming_blackouts.length > 0 && (
             <>
               <h2 style={{ marginTop: 16 }}>Customer blackout windows</h2>
-              <ul>{m.upcoming_blackouts.map((b) => <li key={b.start}>{b.start} – {b.end}: {b.reason}</li>)}</ul>
+              <ul>{m.upcoming_blackouts.map((b) => <li key={b.start}>{dayText(b.start)} – {dayText(b.end)}: {b.reason}</li>)}</ul>
             </>
           )}
         </div>
@@ -73,8 +73,8 @@ export function Machine() {
                 {m.jobs.map((j) => (
                   <tr key={j.job_id}>
                     <td>{j.failure_mode}{j.code_red && <> <span className="tag red">CODE RED</span></>}{j.agent_factor && <> <span className="tag agent" title={j.agent_reason ?? ""}>agent ×{j.agent_factor.toFixed(2)}</span></>}<div className="muted small">{j.reason}</div></td>
-                    <td>{j.status}</td>
-                    <td>{dateTime(j.scheduled_start)}</td>
+                    <td><span className={`status ${j.status === "confirmed" || j.status === "done" ? "good" : "info"}`}>{j.status.replace(/_/g, " ")}</span></td>
+                    <td className="nowrap">{dateTime(j.scheduled_start)}</td>
                     <td>{j.technician ?? "–"}</td>
                     <td className="small">{j.parts.map((p) => `${p.qty}× ${p.sku}${p.available ? "" : " (missing)"}`).join(", ") || "–"}</td>
                   </tr>

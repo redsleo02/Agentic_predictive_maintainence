@@ -52,13 +52,13 @@ export function Jobs() {
                     {j.failure_mode} {j.code_red && <span className="tag red">CODE RED</span>}
                     {j.needs_customer_approval && <> <span className="tag">blackout: needs customer OK</span></>}
                     {j.agent_factor && <> <span className="tag agent" title={j.agent_reason ?? ""}>agent ×{j.agent_factor.toFixed(2)}</span></>}
-                    <div className="muted small" style={{ maxWidth: 420 }}>{j.reason}</div>
+                    <div className="muted small clamp" style={{ maxWidth: 420 }} title={j.reason ?? undefined}>{j.reason}</div>
                   </td>
-                  <td className="num">{chf(j.priority_chf)}</td>
+                  <td className="num nowrap">{chf(j.priority_chf)}</td>
                   <td>{j.status === "proposed" ? <span className="status serious">not scheduled</span>
-                    : j.status === "confirmed" ? <span className="status good">confirmed by customer</span> : j.status}</td>
-                  <td>{dateTime(j.scheduled_start)}<div className="muted small">{j.duration_h} h</div></td>
-                  <td>{j.technician ?? "–"}</td>
+                    : j.status === "confirmed" ? <span className="status good">confirmed</span> : <span className="status info">{j.status.replace(/_/g, " ")}</span>}</td>
+                  <td className="nowrap">{dateTime(j.scheduled_start)}<div className="muted small">{j.duration_h} h</div></td>
+                  <td className="nowrap">{j.technician ?? "–"}</td>
                   <td className="small">{j.parts.map((p) => `${p.qty}× ${p.sku}${p.available ? "" : " (missing)"}`).join(", ") || "–"}</td>
                   <td>{j.status !== "proposed" && (
                     <button onClick={async (e) => { e.stopPropagation(); await completeJob(j.job_id); reload(); }}>Mark done</button>

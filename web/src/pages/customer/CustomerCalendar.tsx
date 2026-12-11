@@ -120,7 +120,7 @@ function BlockForm({ cid, machines, onDone }: { cid: number; machines: { machine
                 <td>{new Date(b.start).toLocaleDateString("en-GB")} – {new Date(new Date(b.end).getTime() - 1).toLocaleDateString("en-GB")}</td>
                 <td>{b.machine_id ? `#${b.machine_id}` : b.site ?? "all machines"}</td>
                 <td>{b.reason}</td>
-                <td><button onClick={async () => { await customerApi.deleteBlackout(cid, b.blackout_id); blackouts.reload(); onDone(); }}>Remove</button></td>
+                <td className="num"><button onClick={async () => { await customerApi.deleteBlackout(cid, b.blackout_id); blackouts.reload(); onDone(); }}>Remove</button></td>
               </tr>
             ))}
           </tbody>
@@ -141,7 +141,7 @@ function UsageForm({ cid, machines, onDone }: { cid: number; machines: { machine
           {machines.map((m) => (
             <tr key={m.machine_id}>
               <td>{m.name}</td>
-              <td>
+              <td className="num">
                 <select value={m.pattern} onChange={async (e) => { await customerApi.setUsage(cid, m.machine_id, e.target.value); setSaved(m.machine_id); onDone(); }}>
                   {Object.entries(PATTERN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>

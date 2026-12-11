@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { chf, partsApi, type PartRow } from "../api";
+import { chf, dayText, partsApi, type PartRow } from "../api";
 import { StackedColumns } from "../components/charts";
 import { Loading, StatTile, Status, useData } from "../components/common";
 
@@ -83,7 +83,7 @@ export function Inventory() {
                     <td className="num">{p.reorder_point.toFixed(1)}</td>
                     <td className="num">{need4.toFixed(1)}</td>
                     <td className="num">{p.order_qty || "–"}</td>
-                    <td>{p.order_by ?? "–"}</td>
+                    <td className="nowrap">{dayText(p.order_by)}</td>
                   </tr>
                 );
               })}
@@ -105,7 +105,7 @@ export function Inventory() {
             <StackedColumns label={`Projected stock for ${sel.sku}`} labels={wk}
               series={[{ name: "projected stock", values: sel.projected }]}
               refLines={[{ value: sel.reorder_point, name: "reorder point" }, { value: sel.safety_stock, name: "safety stock" }]} />
-            <p className="small muted">Order-up-to level {sel.order_up_to.toFixed(1)} · inventory position {sel.inventory_position}{sel.order_qty ? ` → order ${sel.order_qty} by ${sel.order_by}` : ""}</p>
+            <p className="small muted">Order-up-to level {sel.order_up_to.toFixed(1)} · inventory position {sel.inventory_position}{sel.order_qty ? ` → order ${sel.order_qty} by ${dayText(sel.order_by)}` : ""}</p>
           </div>
         )}
       </div>
@@ -119,13 +119,13 @@ export function Inventory() {
               {orders.data.map((o) => (
                 <tr key={o.purchase_order_id}>
                   <td>{o.purchase_order_id}</td>
-                  <td>{o.sku}</td>
+                  <td className="nowrap">{o.sku}</td>
                   <td className="num">{o.quantity}</td>
-                  <td className="num">{chf(o.value_chf)}</td>
-                  <td>{o.status}{o.auto_approved ? <div className="muted small">auto-approved</div> : null}</td>
+                  <td className="num nowrap">{chf(o.value_chf)}</td>
+                  <td><span className="cap">{o.status.replace(/_/g, " ")}</span>{o.auto_approved ? <div className="muted small">auto-approved</div> : null}</td>
                   <td>{o.sap_reference ?? "–"}</td>
-                  <td>{o.created_by}</td>
-                  <td>{o.delivered_at ? `delivered ${o.delivered_at}` : o.expected_delivery ?? "–"}</td>
+                  <td className="cap">{o.created_by}</td>
+                  <td>{o.delivered_at ? `delivered ${dayText(o.delivered_at)}` : dayText(o.expected_delivery)}</td>
                   <td className="small muted" style={{ maxWidth: 360 }}>{o.reason}</td>
                 </tr>
               ))}

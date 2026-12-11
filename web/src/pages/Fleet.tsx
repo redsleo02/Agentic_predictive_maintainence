@@ -51,7 +51,7 @@ export function Fleet() {
       <p className="subtitle">{machines.length} machines at {points.length} sites, {customers.length} customers</p>
 
       <div className="grid split" style={{ marginBottom: 16 }}>
-        <div className="card">
+        <div className="card map-card">
           <div className="card-head"><h2>Sites</h2>
             <div className="legend">
               {(["critical", "serious", "warning", "good"] as const).map((k) => (
@@ -65,9 +65,9 @@ export function Fleet() {
         </div>
         <div className="card table-wrap">
           <h2>Customers</h2>
-          <table>
+          <table className="wrap-head">
             <thead>
-              <tr><th>Customer</th><th>Tier</th><th className="num">Contract value / yr</th><th className="num">Machines</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
+              <tr><th style={{ minWidth: 190 }}>Customer</th><th>Tier</th><th className="num">Contract value / yr</th><th className="num">Machines</th><th className="num">Down</th><th className="num">At risk</th><th className="num">Ø health</th><th className="num">Open jobs</th></tr>
             </thead>
             <tbody>
               {customers.map((c) => (
@@ -75,7 +75,7 @@ export function Fleet() {
                     style={customer === c.customer_id ? { background: "var(--series-1-wash)" } : undefined}>
                   <td>{c.name}<div className="muted small">{c.industry} · SLA {c.sla_response_hours} h · {chf(c.downtime_cost_chf_per_h)}/h downtime</div></td>
                   <td><Tier tier={c.contract_tier} /></td>
-                  <td className="num">{chf(c.annual_contract_value_chf)}</td>
+                  <td className="num nowrap">{chf(c.annual_contract_value_chf)}</td>
                   <td className="num">{c.machines}</td>
                   <td className="num">{c.machines_down || "–"}</td>
                   <td className="num">{c.machines_at_risk || "–"}</td>
@@ -107,7 +107,7 @@ export function Fleet() {
                 <td className="num">{pct(m.p_fail_7d)}</td>
                 <td className="num">{pct(m.p_fail_30d)}</td>
                 <td className="num">{m.rul_days == null ? "–" : `${Math.round(m.rul_days)} d`}</td>
-                <td>{m.usage_pattern.replace(/_/g, " ")}</td>
+                <td className="cap">{m.usage_pattern.replace(/_/g, " ")}</td>
                 <td className="num">{m.criticality}</td>
               </tr>
             ))}

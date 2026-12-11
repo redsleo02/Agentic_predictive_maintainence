@@ -79,7 +79,7 @@ export function Dashboard() {
             <tbody>
               {top.map((m) => (
                 <tr key={m.machine_id} className="clickable" onClick={() => nav(`/machines/${m.machine_id}`)}>
-                  <td>#{m.machine_id} <span className="muted small">{m.model}</span></td>
+                  <td>#{m.machine_id}<div className="muted small">{m.model}</div></td>
                   <td>{m.customer}</td>
                   <td><HealthStatus health={m.health} p30={m.p_fail_30d} status={m.status} /></td>
                   <td>{m.status === "down" ? "fault stop" : m.likely_failure ?? "–"}</td>

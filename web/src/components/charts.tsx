@@ -221,10 +221,12 @@ export function StackedColumns({ labels, series, label, refLines = [] }: {
   const bw = Math.min(24, band * 0.6);
   return (
     <>
-      {series.length > 1 && (
+      {(series.length > 1 || refLines.length > 0) && (
         <div className="legend" style={{ marginBottom: 6 }}>
           {series.map((s, k) => <span key={s.name}><i style={{ background: SERIES[k] }} />{s.name}</span>)}
-          {refLines.map((r) => <span key={r.name}><i style={{ background: "var(--text-secondary)", height: 2 }} />{r.name}</span>)}
+          {refLines.map((r, i) => (
+            <span key={r.name}><i className="ref-key" style={{ borderTopStyle: i ? "dashed" : "solid" }} />{r.name} {r.value.toFixed(1)}</span>
+          ))}
         </div>
       )}
       <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
@@ -257,10 +259,9 @@ export function StackedColumns({ labels, series, label, refLines = [] }: {
             </g>
           );
         })}
-        {refLines.map((r) => (
+        {refLines.map((r, i) => (
           <g key={r.name}>
-            <line x1={m.l} x2={width - m.r} y1={y(r.value)} y2={y(r.value)} stroke="var(--text-secondary)" strokeWidth={1.5} />
-            <text x={width - m.r} y={y(r.value) - 4} textAnchor="end">{r.name} {r.value.toFixed(1)}</text>
+            <line x1={m.l} x2={width - m.r} y1={y(r.value)} y2={y(r.value)} stroke="var(--text-primary)" strokeWidth={1.5} strokeDasharray={i ? "4 3" : undefined} />
           </g>
         ))}
         <line className="baseline" x1={m.l} x2={width - m.r} y1={y(0)} y2={y(0)} />
