@@ -62,7 +62,10 @@ uv run apm plan                  # prioritise jobs, schedule the week
 uv run apm serve                 # portal on http://localhost:8000
 ```
 
-The agents also need a Claude login: see [Agents](#agents-phase-4).
+The agents also need a Claude login: see [Agents](#agents-phase-4). Without one, everything
+else works; only the agent features (and the customer chat) report the missing login.
+
+Open the portal in Chrome or Edge: Safari shows job slots as "Invalid Date".
 
 | Other commands (`uv run …`) | |
 |---|---|
@@ -83,7 +86,7 @@ All seeded companies and people are fictional; city coordinates are real.
 
 | | |
 |---|---|
-| Customers | 10 (basic / standard / premium contracts), 15 sites in south-west Germany (pilot service region of ~200 km) |
+| Customers | 10, all on Connected Care, with a service level that sets the response time (basic 72 h, standard 24 h, premium 8 h); 15 sites in south-west Germany (pilot service region of ~200 km) |
 | Machines | 50 compressors, 5 models (oil-injected screw 11–75 kW, oil-free 37 kW) |
 | Technicians | 4 (Stuttgart, Ulm, Mannheim, Freiburg), with different skills, plus absences |
 | Failure modes | 8 (bearing wear, filter clogging, oil degradation, separator, inlet valve, motor, cooler, dryer) |
@@ -130,7 +133,7 @@ Key assumptions (typical screw compressor behaviour, see `simulator/machine.py` 
 1. **Jobs** come from the health assessments: every machine that is down (corrective job)
    or at risk (predictive job with skill, parts and duration from the failure mode).
 2. **Priority in CHF** = risk × cost of a breakdown (downtime cost × criticality ×
-   (SLA response + repair time, operating hours only) + call-out) × contract weight (basic 1.0, standard 1.2,
+   (SLA response + repair time, operating hours only) + call-out) × service level weight (basic 1.0, standard 1.2,
    premium 1.5).
 3. **Weekly plan** with OR-Tools: every technician-day is a route from home and back.
    Hard constraints: skills, absences, customer blackouts (Code Red may enter them, with
@@ -225,10 +228,12 @@ For frontend development with hot reload, run `uv run apm serve` and, in `web/`,
 | Page | What it shows |
 |---|---|
 | Overview | KPI tiles, fleet status, expected breakdown cost by customer, this week's plan vs naive dispatching |
+| KPI board | The seven measured KPIs (today vs with Connected Care, 30-day trend), from `apm kpis`; recurring revenue and EBIT margin refer to the business case |
 | Fleet & customers | Site map (worst machine per site), customer KPIs (contract value, SLA, machines at risk), machine list |
 | Machine | Assessment and explanation, jobs, 21 days of hourly sensor charts |
 | Jobs | Ranked job list with priority reasons, parts and slots; *Re-plan this week* |
 | Schedule | Technician × day plan with absences |
+| Spare parts | Stock, forecast and reorder figures per part, purchase orders, *Sync* with the mock SAP |
 | Agent & approvals | Run the agent (weekly plan, event, question), approve or discard notification drafts and purchase orders, see every tool call |
 
 Approving a notification marks it as sent (no real e-mail in the demo). The map needs
@@ -242,8 +247,9 @@ authentication yet).
 ![Customer maintenance requests](docs/img-customer-requests.png)
 
 - **My machines:** status in customer wording (good / needs attention / service planned /
-  stopped), availability and unplanned downtime over the last 30 days, next visits, and a
-  banner with the yearly saving.
+  stopped), availability and unplanned downtime over the last 30 days, next visits, a
+  banner with the yearly saving, and an assistant chat (Claude) for questions; requests to
+  change a date are forwarded to the dispatcher.
 - **My savings:** what Connected Care is worth to the customer: expected lost production per
   year without and with Connected Care next to the fee, the return on the fee, downtime
   avoided, availability, faults caught early (each with the downtime and lost production it
