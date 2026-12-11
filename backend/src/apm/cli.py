@@ -47,6 +47,15 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--train-days", type=int, default=240, help="Days of history for training")
     ev.add_argument("--report", default=None, help="Write a markdown report to this path")
 
+    ea = sub.add_parser("evaluate-agent", help="Back-test the diagnosis agent (uses Claude)")
+    ea.add_argument("--train-days", type=int, default=246, help="Days of history before the test")
+    ea.add_argument("--healthy", type=int, default=12, help="Number of healthy machine-weeks")
+    ea.add_argument("--limit", type=int, default=None, help="Only ask about the first N cases")
+    ea.add_argument("--workers", type=int, default=4, help="Agent runs in parallel")
+    ea.add_argument("--dry-run", action="store_true", help="Only list the cases, no Claude calls")
+    ea.add_argument("--results", default="../docs/agent-evaluation.json")
+    ea.add_argument("--report", default="../docs/agent-evaluation.md")
+
     ass = sub.add_parser("assess", help="Assess all machines at the simulated 'now'")
     ass.add_argument("--analyzer", choices=["ml", "rules"], default="ml")
     ass.add_argument("--top", type=int, default=10)
@@ -147,6 +156,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"  telemetry rows    {len(result.telemetry):,} -> {result.run.telemetry_path}")
         print(f"  failures (past)   {len(past)}")
         print(f"  degrading at now  {len(degrading)} (fail within {args.lookahead_days} days)")
+    elif args.command == "evaluate-agent":
+        _cmd_evaluate_agent(engine, args)
     elif args.command == "evaluate":
         _cmd_evaluate(engine, args)
     elif args.command == "assess":
@@ -205,6 +216,44 @@ def _cmd_evaluate(engine, args) -> None:
     if args.report:
         Path(args.report).write_text(report + "\n", encoding="utf-8")
         print(f"\nReport written to {args.report}")
+
+
+def _cmd_evaluate_agent(engine, args) -> None:
+    from collections import Counter
+    from pathlib import Path
+
+    import pandas as pd
+
+    from apm.agents import evaluation as ev
+    from apm.analysis import load_run_data
+
+    model = os.environ.get("APM_CLAUDE_SUBAGENT_MODEL", ev.SUBAGENT_MODEL)
+    with session_scope(engine) as session:
+        data = load_run_data(session)
+        ref = pd.Timestamp(data.run.reference_date)
+        start = pd.Timestamp(data.features["date"].min()) + pd.Timedelta(days=args.train_days)
+        start += pd.Timedelta(days=(ref - start).days % 7)  # same weekday as "now"
+        weeks = ev.machine_weeks(data, start, lambda m: print(m, flush=True))
+        cases = ev.select_cases(weeks, args.healthy)
+        inputs = {c.case_id: ev.case_input(session, data, c) for c in cases}
+    print(pd.crosstab(weeks["kind"], weeks["alarm"]))
+    print("cases:", dict(Counter((c.group, "alarm" if c.alarm else "no alarm") for c in cases)))
+    if args.dry_run:
+        return
+    results = Path(args.results)
+    answers = ev.load_answers(results, model)
+
+    def on_answer(c, a) -> None:
+        answers[c.case_id] = a
+        ev.save_results(results, cases, answers, model)  # resumable
+        print(f"{len(answers):>3}/{len(cases)} {c.case_id} {c.group}: model "
+              f"{c.model_mode if c.alarm else '-'}, agent {a.failure_mode} {a.confidence} "
+              f"{a.error or ''}", flush=True)  # fmt: skip
+
+    ev.run_cases(cases[: args.limit], inputs, answers, args.workers, on_answer)
+    report = ev.report_markdown(cases, answers, model)
+    Path(args.report).write_text(report)
+    print("\n" + report)
 
 
 def _cmd_assess(engine, args) -> None:

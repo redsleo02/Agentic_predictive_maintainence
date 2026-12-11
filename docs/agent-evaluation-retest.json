@@ -1,0 +1,1429 @@
+{
+ "model": "claude-sonnet-5-5",
+ "summary": {
+  "cases": 40,
+  "errors": 0,
+  "real_alarms": 17,
+  "real_alarms_kept": 16,
+  "false_alarms": 0,
+  "false_alarms_dismissed": 0,
+  "missed_by_model": 11,
+  "missed_found_by_agent": 2,
+  "healthy": 12,
+  "healthy_confirmed": 12,
+  "mode_right_model": 16,
+  "mode_right_agent": 16,
+  "unclear": 2,
+  "confidence": {
+   "low": {
+    "cases": 2,
+    "right": 2
+   },
+   "medium": {
+    "cases": 10,
+    "right": 6
+   },
+   "high": {
+    "cases": 28,
+    "right": 24
+   }
+  },
+  "thresholds": {
+   "0.55": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   },
+   "0.60": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   },
+   "0.65": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   },
+   "0.70": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   },
+   "0.75": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   },
+   "0.80": {
+    "real_alarms_kept": 16,
+    "false_alarms_dismissed": 0
+   }
+  },
+  "input_tokens": 601055,
+  "output_tokens": 35037
+ },
+ "cases": [
+  {
+   "case_id": "m2-2026-09-21",
+   "group": "fault",
+   "machine_id": 2,
+   "as_of": "2026-09-21",
+   "alarm": true,
+   "p_fail_7d": 0.71,
+   "p_fail_30d": 0.96,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 2.5,
+   "health": 19.0,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 13.2σ above normal, trend +0.9σ/day. Estimated failure in ~3 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 2.2
+  },
+  {
+   "case_id": "m5-2026-10-12",
+   "group": "fault",
+   "machine_id": 5,
+   "as_of": "2026-10-12",
+   "alarm": true,
+   "p_fail_7d": 0.51,
+   "p_fail_30d": 0.93,
+   "model_mode": "COOLER_FOULING",
+   "rul_days": 5.3,
+   "health": 32.4,
+   "explanation": "Likely cooler fouling: Airend discharge temperature 4.1σ above normal; Oil / lubricant temperature 4.7σ above normal, trend -0.1σ/day. Estimated failure in ~5 days.",
+   "true_modes": [
+    "COOLER_FOULING"
+   ],
+   "days_to_failure": 11.9
+  },
+  {
+   "case_id": "m9-2026-09-28",
+   "group": "fault",
+   "machine_id": 9,
+   "as_of": "2026-09-28",
+   "alarm": true,
+   "p_fail_7d": 0.01,
+   "p_fail_30d": 0.95,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 16.5,
+   "health": 61.3,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 18.8σ above normal, trend +0.7σ/day; Main motor current 1.9σ above normal. Estimated failure in ~17 days.",
+   "true_modes": [
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 12.5
+  },
+  {
+   "case_id": "m11-2026-08-17",
+   "group": "fault",
+   "machine_id": 11,
+   "as_of": "2026-08-17",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.02,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 99.0,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "MOTOR_OVERHEAT"
+   ],
+   "days_to_failure": 6.7
+  },
+  {
+   "case_id": "m12-2026-11-16",
+   "group": "fault",
+   "machine_id": 12,
+   "as_of": "2026-11-16",
+   "alarm": true,
+   "p_fail_7d": 0.08,
+   "p_fail_30d": 0.97,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 14.0,
+   "health": 56.4,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 2.7σ above normal, trend +0.3σ/day. Estimated failure in ~14 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 22.8
+  },
+  {
+   "case_id": "m14-2026-10-12",
+   "group": "fault",
+   "machine_id": 14,
+   "as_of": "2026-10-12",
+   "alarm": true,
+   "p_fail_7d": 0.02,
+   "p_fail_30d": 0.51,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 15.9,
+   "health": 78.6,
+   "explanation": "Likely clogged air filter: Weak deviations in related signals. Estimated failure in ~16 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 15.0
+  },
+  {
+   "case_id": "m15-2026-10-12",
+   "group": "fault",
+   "machine_id": 15,
+   "as_of": "2026-10-12",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.38,
+   "model_mode": "OIL_DEGRADATION",
+   "rul_days": 18.4,
+   "health": 84.9,
+   "explanation": "Likely lubricant degradation: Weak deviations in related signals. Estimated failure in ~18 days.",
+   "true_modes": [
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 25.0
+  },
+  {
+   "case_id": "m19-2026-10-26",
+   "group": "fault",
+   "machine_id": 19,
+   "as_of": "2026-10-26",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.06,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.7,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "COOLER_FOULING"
+   ],
+   "days_to_failure": 27.9
+  },
+  {
+   "case_id": "m20-2026-10-05",
+   "group": "fault",
+   "machine_id": 20,
+   "as_of": "2026-10-05",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.03,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 98.3,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 14.9
+  },
+  {
+   "case_id": "m20-2026-11-23",
+   "group": "fault",
+   "machine_id": 20,
+   "as_of": "2026-11-23",
+   "alarm": false,
+   "p_fail_7d": 0.12,
+   "p_fail_30d": 0.12,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 87.5,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 15.7
+  },
+  {
+   "case_id": "m23-2026-12-07",
+   "group": "fault",
+   "machine_id": 23,
+   "as_of": "2026-12-07",
+   "alarm": false,
+   "p_fail_7d": 0.01,
+   "p_fail_30d": 0.16,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 92.9,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "COOLER_FOULING"
+   ],
+   "days_to_failure": 17.9
+  },
+  {
+   "case_id": "m24-2026-08-10",
+   "group": "fault",
+   "machine_id": 24,
+   "as_of": "2026-08-10",
+   "alarm": true,
+   "p_fail_7d": 0.7,
+   "p_fail_30d": 0.85,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 1.7,
+   "health": 24.2,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 13.7σ above normal, trend +0.8σ/day. Estimated failure in ~2 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 6.4
+  },
+  {
+   "case_id": "m27-2026-10-05",
+   "group": "fault",
+   "machine_id": 27,
+   "as_of": "2026-10-05",
+   "alarm": true,
+   "p_fail_7d": 0.04,
+   "p_fail_30d": 0.95,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 14.5,
+   "health": 59.6,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 22.0σ above normal, trend +0.8σ/day; Main motor current 2.6σ above normal, trend +0.2σ/day. Estimated failure in ~15 days.",
+   "true_modes": [
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 7.6
+  },
+  {
+   "case_id": "m28-2026-10-26",
+   "group": "fault",
+   "machine_id": 28,
+   "as_of": "2026-10-26",
+   "alarm": true,
+   "p_fail_7d": 0.89,
+   "p_fail_30d": 0.97,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 7.6,
+   "health": 7.9,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 27.1σ above normal, trend +0.8σ/day; Main motor current 3.8σ above normal, trend +0.3σ/day. Estimated failure in ~8 days.",
+   "true_modes": [
+    "MOTOR_OVERHEAT",
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 0.3
+  },
+  {
+   "case_id": "m28-2026-11-09",
+   "group": "fault",
+   "machine_id": 28,
+   "as_of": "2026-11-09",
+   "alarm": false,
+   "p_fail_7d": 0.01,
+   "p_fail_30d": 0.04,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.7,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "MOTOR_OVERHEAT"
+   ],
+   "days_to_failure": 8.0
+  },
+  {
+   "case_id": "m29-2026-11-16",
+   "group": "fault",
+   "machine_id": 29,
+   "as_of": "2026-11-16",
+   "alarm": true,
+   "p_fail_7d": 0.65,
+   "p_fail_30d": 0.97,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 3.9,
+   "health": 22.3,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 7.2σ above normal, trend +0.4σ/day. Estimated failure in ~4 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 9.5
+  },
+  {
+   "case_id": "m30-2026-12-07",
+   "group": "fault",
+   "machine_id": 30,
+   "as_of": "2026-12-07",
+   "alarm": true,
+   "p_fail_7d": 0.01,
+   "p_fail_30d": 0.97,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 17.2,
+   "health": 60.7,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 9.3σ above normal, trend +0.7σ/day. Estimated failure in ~17 days.",
+   "true_modes": [
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 12.7
+  },
+  {
+   "case_id": "m31-2026-08-31",
+   "group": "fault",
+   "machine_id": 31,
+   "as_of": "2026-08-31",
+   "alarm": true,
+   "p_fail_7d": 0.05,
+   "p_fail_30d": 0.92,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 7.8,
+   "health": 60.4,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 10.0σ above normal, trend +0.7σ/day. Estimated failure in ~8 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 9.9
+  },
+  {
+   "case_id": "m32-2026-08-10",
+   "group": "fault",
+   "machine_id": 32,
+   "as_of": "2026-08-10",
+   "alarm": false,
+   "p_fail_7d": 0.29,
+   "p_fail_30d": 0.35,
+   "model_mode": "INLET_VALVE_LEAK",
+   "rul_days": 6.7,
+   "health": 68.8,
+   "explanation": "Likely inlet valve malfunction: Pressure fluctuation 3.8σ above normal. Estimated failure in ~7 days.",
+   "true_modes": [
+    "INLET_VALVE_LEAK"
+   ],
+   "days_to_failure": 6.1
+  },
+  {
+   "case_id": "m33-2026-08-17",
+   "group": "fault",
+   "machine_id": 33,
+   "as_of": "2026-08-17",
+   "alarm": true,
+   "p_fail_7d": 0.95,
+   "p_fail_30d": 0.95,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 3.5,
+   "health": 5.0,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 12.7σ above normal, trend +0.5σ/day; Share of time in load 1.6σ above normal, trend +0.3σ/day. Estimated failure in ~3 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG",
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 1.6
+  },
+  {
+   "case_id": "m34-2026-08-24",
+   "group": "fault",
+   "machine_id": 34,
+   "as_of": "2026-08-24",
+   "alarm": false,
+   "p_fail_7d": 0.06,
+   "p_fail_30d": 0.48,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 20.0,
+   "health": 77.2,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 7.8σ above normal, trend +0.9σ/day. Estimated failure in ~20 days.",
+   "true_modes": [
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 14.3
+  },
+  {
+   "case_id": "m35-2026-10-26",
+   "group": "fault",
+   "machine_id": 35,
+   "as_of": "2026-10-26",
+   "alarm": false,
+   "p_fail_7d": 0.02,
+   "p_fail_30d": 0.17,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 92.0,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 13.0
+  },
+  {
+   "case_id": "m40-2026-10-05",
+   "group": "fault",
+   "machine_id": 40,
+   "as_of": "2026-10-05",
+   "alarm": true,
+   "p_fail_7d": 0.53,
+   "p_fail_30d": 0.89,
+   "model_mode": "DRYER_FAILURE",
+   "rul_days": 5.6,
+   "health": 32.2,
+   "explanation": "Likely refrigerated dryer fault: Pressure dew point after dryer 6.2σ above normal, trend +1.2σ/day. Estimated failure in ~6 days.",
+   "true_modes": [
+    "DRYER_FAILURE",
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 1.3
+  },
+  {
+   "case_id": "m40-2026-10-26",
+   "group": "fault",
+   "machine_id": 40,
+   "as_of": "2026-10-26",
+   "alarm": true,
+   "p_fail_7d": 0.13,
+   "p_fail_30d": 0.82,
+   "model_mode": "DRYER_FAILURE",
+   "rul_days": 6.4,
+   "health": 59.4,
+   "explanation": "Likely refrigerated dryer fault: Weak deviations in related signals. Estimated failure in ~6 days.",
+   "true_modes": [
+    "OIL_DEGRADATION"
+   ],
+   "days_to_failure": 1.1
+  },
+  {
+   "case_id": "m40-2026-11-02",
+   "group": "fault",
+   "machine_id": 40,
+   "as_of": "2026-11-02",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.01,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 99.3,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 14.8
+  },
+  {
+   "case_id": "m43-2026-09-28",
+   "group": "fault",
+   "machine_id": 43,
+   "as_of": "2026-09-28",
+   "alarm": true,
+   "p_fail_7d": 0.45,
+   "p_fail_30d": 0.99,
+   "model_mode": "OIL_SEPARATOR_CLOG",
+   "rul_days": 4.6,
+   "health": 33.6,
+   "explanation": "Likely clogged oil separator: Pressure drop across oil separator 32.9σ above normal, trend +1.6σ/day; Main motor current 4.2σ above normal, trend +0.2σ/day. Estimated failure in ~5 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG",
+    "OIL_SEPARATOR_CLOG"
+   ],
+   "days_to_failure": 1.0
+  },
+  {
+   "case_id": "m43-2026-10-05",
+   "group": "fault",
+   "machine_id": 43,
+   "as_of": "2026-10-05",
+   "alarm": true,
+   "p_fail_7d": 0.53,
+   "p_fail_30d": 0.98,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 1.8,
+   "health": 29.0,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 15.7σ above normal, trend +0.6σ/day. Estimated failure in ~2 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 2.2
+  },
+  {
+   "case_id": "m47-2026-08-31",
+   "group": "fault",
+   "machine_id": 47,
+   "as_of": "2026-08-31",
+   "alarm": true,
+   "p_fail_7d": 0.86,
+   "p_fail_30d": 0.86,
+   "model_mode": "AIR_FILTER_CLOG",
+   "rul_days": 3.0,
+   "health": 14.3,
+   "explanation": "Likely clogged air filter: Pressure drop across air intake filter 13.8σ above normal, trend +0.6σ/day. Estimated failure in ~3 days.",
+   "true_modes": [
+    "AIR_FILTER_CLOG"
+   ],
+   "days_to_failure": 10.4
+  },
+  {
+   "case_id": "m3-2026-08-10",
+   "group": "healthy",
+   "machine_id": 3,
+   "as_of": "2026-08-10",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.03,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 98.9,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m18-2026-08-10",
+   "group": "healthy",
+   "machine_id": 18,
+   "as_of": "2026-08-10",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.05,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.7,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m29-2026-08-10",
+   "group": "healthy",
+   "machine_id": 29,
+   "as_of": "2026-08-10",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.01,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 99.4,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m28-2026-08-17",
+   "group": "healthy",
+   "machine_id": 28,
+   "as_of": "2026-08-17",
+   "alarm": false,
+   "p_fail_7d": 0.01,
+   "p_fail_30d": 0.06,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.3,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m10-2026-08-31",
+   "group": "healthy",
+   "machine_id": 10,
+   "as_of": "2026-08-31",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.03,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 98.8,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m7-2026-09-28",
+   "group": "healthy",
+   "machine_id": 7,
+   "as_of": "2026-09-28",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.04,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 98.4,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m4-2026-10-19",
+   "group": "healthy",
+   "machine_id": 4,
+   "as_of": "2026-10-19",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.1,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 95.5,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m10-2026-11-09",
+   "group": "healthy",
+   "machine_id": 10,
+   "as_of": "2026-11-09",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.05,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.9,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m44-2026-11-09",
+   "group": "healthy",
+   "machine_id": 44,
+   "as_of": "2026-11-09",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.06,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.6,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m16-2026-11-23",
+   "group": "healthy",
+   "machine_id": 16,
+   "as_of": "2026-11-23",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.07,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.0,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m22-2026-11-23",
+   "group": "healthy",
+   "machine_id": 22,
+   "as_of": "2026-11-23",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.07,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 97.0,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  },
+  {
+   "case_id": "m36-2026-11-23",
+   "group": "healthy",
+   "machine_id": 36,
+   "as_of": "2026-11-23",
+   "alarm": false,
+   "p_fail_7d": 0.0,
+   "p_fail_30d": 0.02,
+   "model_mode": "NONE",
+   "rul_days": null,
+   "health": 99.3,
+   "explanation": "All monitored signals within this machine's normal range.",
+   "true_modes": [],
+   "days_to_failure": null
+  }
+ ],
+ "answers": [
+  {
+   "case_id": "m9-2026-09-28",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Oil separator pressure drop has risen steadily for three weeks (raw 0.27 to 0.58 bar vs baseline 0.18) and motor current is slightly elevated. Other signals (vibration, filter, temperatures, dew point) are normal, so this is an isolated separator clog. The machine has no recorded service at 17,298 h (interval 4000 h), so overdue maintenance is likely the cause.",
+   "evidence": [
+    "Separator dp +18.8σ, trend +0.73σ/day; raw 0.272 to 0.581 bar",
+    "Motor current +1.9σ (peak +3.2σ), up from +0.5σ",
+    "Vibration, air filter dp, dew point, pressure all within ±0.5σ",
+    "Temperatures slightly below normal, so no overheating or oil degradation",
+    "No service jobs recorded at 17,298 h"
+   ],
+   "recommended_action": "Replace the oil separator element and oil filter, check the oil condition and scavenge line, and perform the overdue full service. Check the motor current afterwards.",
+   "input_tokens": 15453,
+   "output_tokens": 820,
+   "error": null
+  },
+  {
+   "case_id": "m11-2026-08-17",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range of this machine's own baseline, with no trends and no fault stops. The raw separator dp is slightly above baseline, but the corrected value is about 0, so it is not a fault. No service job is recorded despite 10,847 h against a 4,000 h interval, so the service records should be checked.",
+   "evidence": [
+    "Corrected deviations of all signals are between -1.4 and +1.0 sigma over 21 days",
+    "Bearing band +0.2 sigma, vibration RMS +0.3 sigma, no trend",
+    "Discharge temp +0.5 sigma, oil temp +0.4 sigma, winding temp +1.0 sigma (last 7d trend +0.3/day, still within normal)",
+    "No completed service jobs recorded at 10,847 running hours (interval 4,000 h)"
+   ],
+   "recommended_action": "No fault action needed. Check whether past services were done but not recorded; if not, schedule the routine service at the next convenient visit. Optionally re-check winding temperature at that visit.",
+   "input_tokens": 14686,
+   "output_tokens": 870,
+   "error": null
+  },
+  {
+   "case_id": "m12-2026-11-16",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "Intake filter pressure drop has risen steadily for about 10 days and is now 2.7σ above normal, with a rising trend. All other signals (temperatures, current, vibration, pressure) are normal, so there is no sign of a second fault. The service is overdue: 11,013 h against an 8,000 h interval, with no recorded service jobs. A clogged filter is the most likely cause.",
+   "evidence": [
+    "Air filter dp 16.3 mbar baseline to 24.6 mbar on 11-15, corrected +2.7σ, trend +0.32σ/day",
+    "Rise began around 11-07 and is steady, up from about 17 mbar",
+    "Motor current, oil and discharge temperatures, vibration all within ±1σ of normal",
+    "11,013 running hours vs 8,000 h interval, no service jobs recorded"
+   ],
+   "recommended_action": "Inspect the intake filter and replace it. Perform the overdue scheduled service at the same visit. Afterwards check that the filter dp returns to about 16–17 mbar. Plan the visit within the next 1–2 weeks.",
+   "input_tokens": 14686,
+   "output_tokens": 902,
+   "error": null
+  },
+  {
+   "case_id": "m2-2026-09-21",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "The air intake filter pressure drop has risen steadily for 2 weeks, from normal to 56.5 mbar against a baseline of 22.6. The rise is monotonic and still accelerating. Other signals are normal, so this is an isolated filter clog. Motor current is falling, which fits a restricted intake. The system has no service record in 37,174 h, so the filter was probably never changed.",
+   "evidence": [
+    "Air filter dp +13.2σ (56.5 vs 22.6 mbar baseline), trend +0.9σ/day, rising since 09-07",
+    "Motor current -2.8σ and falling, consistent with restricted intake",
+    "Vibration, bearing band, oil and discharge temperatures, winding temp all within ±1σ",
+    "Discharge pressure stable at 6.89 bar; load ratio normal",
+    "No service jobs recorded in 37,174 running hours"
+   ],
+   "recommended_action": "Replace the air intake filter element as soon as possible (within SLA, premium customer). Check the filter housing and intake ducting for blockage or dust ingress, and confirm the filter dp returns to about 22 mbar. Since there is no service record, check the maintenance status and perform other due service items.",
+   "input_tokens": 14331,
+   "output_tokens": 931,
+   "error": null
+  },
+  {
+   "case_id": "m14-2026-10-12",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": false,
+   "summary": "All corrected deviations are within ±1.5 sigma (the single -2.0 on load is a low-load day). There is no filter-clog signature: load and motor current are normal. The raw filter pressure drop rose to 25.6 mbar, but the corrected value is only +0.9 sigma, so the rise is weak. The model's 30-day failure risk is not supported by the sensors. The machine has no recorded service in 38,000 h against an 8,000 h interval, so the service history needs checking.",
+   "evidence": [
+    "Air filter dp corrected deviation: -0.0 to +0.9 sigma, last two days +0.6 and +0.9 (raw 23.8 to 25.6 mbar vs baseline 21.1)",
+    "Load ratio corrected +0.4 sigma and motor current -0.6 sigma, so no load increase",
+    "Vibration, bearing band, temperatures, winding and pressure all within ±1.3 sigma, no trends",
+    "No completed service jobs recorded at 38,024 h (interval 8,000 h)"
+   ],
+   "recommended_action": "No urgent action. At the next visit, inspect the air intake filter and replace it if dirty. Check the service records and carry out the overdue routine service if it was not done. Re-check the filter dp trend in about a week.",
+   "input_tokens": 14688,
+   "output_tokens": 1079,
+   "error": null
+  },
+  {
+   "case_id": "m5-2026-10-12",
+   "failure_mode": "COOLER_FOULING",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "Discharge and oil temperatures have been about 4-5σ above normal since ~Sep 23 and have plateaued, not climbed. Motor current, winding temperature, vibration, filter dP and pressure are all normal, so this is a cooling problem and not a mechanical or electrical one. Cooler fouling fits best. Oil degradation can't be fully ruled out, because the data doesn't separate the two and there is no service history. The flat trend doesn't support the model's ~5-day failure estimate, but the excess is large enough to act on soon.",
+   "evidence": [
+    "Discharge temp +4.1σ on last day (range 2.5 to 5.5σ since Sep 21), trend -0.08σ/day",
+    "Oil temp +4.7σ (range 2.4 to 6.2σ), trend -0.13σ/day, i.e. plateau",
+    "Motor current -0.1σ, winding temp -0.2σ, load -0.2σ: all normal",
+    "Vibration RMS +0.1σ, bearing band -0.2σ, filter dP -0.4σ: normal",
+    "No service jobs recorded in 5610 h since installation"
+   ],
+   "recommended_action": "Inspect and clean the air and oil coolers (fins, fouling, dust or debris). Check cooler fan and airflow, cooling-air ducting and thermostat. Check the oil/lubricant condition and level, and take a sample if in doubt. Verify the temperature sensors. Then compare temperatures after cleaning.",
+   "input_tokens": 14625,
+   "output_tokens": 1173,
+   "error": null
+  },
+  {
+   "case_id": "m20-2026-10-05",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within the machine's normal range after correction for load and ambient temperature. There is no trend and no signals moving together. Slightly lower raw temperatures follow the cooler room temperature. Service is due at 8000 h; the machine is at 7174 h.",
+   "evidence": [
+    "Corrected deviations of all signals are within about ±2.3 sigma, with no sustained trend",
+    "Bearing band deviation about 0.0 sigma, vibration RMS -0.6 sigma",
+    "Air filter dp +0.7 sigma, motor current -0.5 sigma",
+    "Model health 98.3, p_fail_30d 0.03",
+    "No faults stops; 7174 of 8000 h service interval"
+   ],
+   "recommended_action": "No action needed. Perform the routine service at the 8000 h interval.",
+   "input_tokens": 14361,
+   "output_tokens": 684,
+   "error": null
+  },
+  {
+   "case_id": "m19-2026-10-26",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All corrected signals are within ±2 sigma with no trends. Raw deviations (separator dp, filter dp, lower temperatures) are seasonal/ambient effects and vanish after correction. No developing fault. Note: no service jobs are recorded despite 43,513 h and a 4,000 h interval, so service records should be checked.",
+   "evidence": [
+    "Corrected deviations of all signals between -1.7 and +1.8 sigma, no trends",
+    "Vibration RMS and bearing band ~0 sigma (last values 0.1 and 0.0)",
+    "Separator dp raw +5 sigma but corrected +0.3; filter dp raw +2.5 but corrected -0.2",
+    "Model health 97.7, p_fail_7d 0.0",
+    "No service jobs on record at 43,513 h"
+   ],
+   "recommended_action": "No repair needed. Continue routine monitoring; verify the service history/records, since no completed service is recorded against the 4,000 h interval.",
+   "input_tokens": 15688,
+   "output_tokens": 726,
+   "error": null
+  },
+  {
+   "case_id": "m15-2026-10-12",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": false,
+   "summary": "All corrected signals are within about ±1 sigma with no trend, so there is no sign of a developing fault. The model's lubricant degradation call is not supported: oil and discharge temperature deviations are about 0 sigma. Raw values are lower because of the seasonal ambient drop. The service history is empty although the machine has 45,884 h, so the service status should be checked.",
+   "evidence": [
+    "Oil temp corrected deviation last 3 days: 0.2 to 0.8 sigma, trend 0.1/day",
+    "Discharge temp deviation -0.3 to 0.5 sigma, trend 0.03/day",
+    "Vibration, bearing band, filter dp, current all within ±0.5 sigma",
+    "Ambient 19.5 C vs baseline 25.1 C explains lower raw temperatures",
+    "No service jobs recorded at 45,884 h (interval 8000 h)"
+   ],
+   "recommended_action": "No fault-driven action needed. Check the service records and do the routine service if overdue, including an oil-free airend inspection and a cooler check.",
+   "input_tokens": 14513,
+   "output_tokens": 841,
+   "error": null
+  },
+  {
+   "case_id": "m20-2026-11-23",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range after correction for load, ambient temperature and service phase. There are no trends and no fault stops. Raw temperatures are lower than baseline only because of the cooler season. Running hours (8328) are past the 8000 h service interval, and no service is recorded.",
+   "evidence": [
+    "Corrected deviations of all signals within about ±1 sigma over 21 days, apart from isolated 2.0–2.4 sigma on discharge and oil temperature on 11-03",
+    "Bearing band -0.2 sigma and vibration RMS -0.9 sigma, no upward trend",
+    "Filter dp step from ~26 to ~15 mbar on 11-09, corrected deviation ~0, so it is not clogging",
+    "Running hours 8328 vs 8000 h service interval, no completed jobs recorded"
+   ],
+   "recommended_action": "No repair is needed. Do the routine interval service at the next convenient visit. Also check whether the air filter was replaced around 2026-11-09 and update the service records.",
+   "input_tokens": 14517,
+   "output_tokens": 834,
+   "error": null
+  },
+  {
+   "case_id": "m23-2026-12-07",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "All signals are currently normal. Oil and discharge temperature rose temporarily from 11-24 to 12-03 (oil up to +4.4 sigma), then returned to baseline on 12-04 with no change in vibration, current or pressure. This is probably a transient event and not a developing fault. No service job is recorded despite 14,533 h with a 4,000 h interval, so service status should be checked.",
+   "evidence": [
+    "Oil temp deviation peaked at +4.4 sigma on 12-01 and was +0.3 sigma on 12-04 to 12-06",
+    "Discharge temp peaked at +4.0 sigma on 12-01 and was +0.6 sigma at the end",
+    "Bearing band -0.2 sigma, vibration RMS +0.1 sigma, motor current +0.3 sigma, all normal",
+    "Filter dp +0.4 sigma, separator dp -0.5 sigma, dew point -0.2 sigma",
+    "No completed service jobs recorded at 14,533 h (interval 4,000 h)"
+   ],
+   "recommended_action": "No repair needed. At the next visit, check the oil level and condition and the cooler for dirt, which could explain the temporary temperature rise. Verify the service records and do the routine service if it is overdue.",
+   "input_tokens": 15444,
+   "output_tokens": 938,
+   "error": null
+  },
+  {
+   "case_id": "m24-2026-08-10",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Air intake filter pressure drop has climbed steadily for three weeks (raw 20 to 50 mbar), now 13.7σ above normal. Other signals are normal, so this is an isolated filter clog. Pressure dropped to -10.6σ and the machine had fault stops 07-28 to 08-01 while the filter was clogging, and has recovered since. No service is recorded in 21,670 h against a 4,000 h interval.",
+   "evidence": [
+    "Air filter dp +13.7σ on 08-09, up from +0.6σ on 07-20, trend +0.8σ/day (raw 50.4 vs baseline 17.8 mbar)",
+    "Fault stops 07-28 to 08-01, with discharge pressure down to -10.6σ on 07-29",
+    "Temperatures, vibration, separator dp and dew point all within ±2σ",
+    "No completed service jobs recorded; 21,670 h vs 4,000 h interval"
+   ],
+   "recommended_action": "Replace the air intake filter element as soon as possible and check the housing and inlet for blockage. Then check the inlet valve and pressure stability, and do the overdue full service.",
+   "input_tokens": 15079,
+   "output_tokens": 932,
+   "error": null
+  },
+  {
+   "case_id": "m27-2026-10-05",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Separator pressure drop has risen steadily for 3 weeks (raw 0.325 to 0.661 bar, baseline 0.205) and motor current is rising with it. Temperatures, vibration, filter dp and pressure are normal, so this is an isolated separator clog. No service is recorded despite 10,108 h on a 4000 h interval, which fits an overdue separator/oil service.",
+   "evidence": [
+    "Separator dp +22.0σ, trend +0.8σ/day (0.325 to 0.661 bar)",
+    "Motor current +2.6σ, rising from +1.0σ",
+    "Air filter dp +0.3σ, bearing band -0.3σ, vibration -0.2σ: normal",
+    "Discharge and oil temperature normal (-0.5σ, -0.8σ)",
+    "No completed service jobs at 10,108 h (interval 4000 h)"
+   ],
+   "recommended_action": "Replace the oil separator element and the oil and oil filter. Check the scavenge line and do the overdue service. Verify the separator dp and motor current return to baseline.",
+   "input_tokens": 14908,
+   "output_tokens": 906,
+   "error": null
+  },
+  {
+   "case_id": "m29-2026-11-16",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Air intake filter pressure drop has risen steadily for about 2 weeks, now 7.2σ above normal (35.4 mbar vs 17.3 baseline). All other signals are normal, so this is an isolated filter clog. The machine has no recorded service at 12,871 h against a 4,000 h interval, so the filter is likely long overdue. The model's 4-day failure estimate is probably pessimistic, because discharge pressure is stable, but replacement should be prompt.",
+   "evidence": [
+    "Air filter dp corrected deviation 7.2σ, trend +0.43σ/day (raw 15.1 → 35.4 mbar in 3 weeks)",
+    "Discharge pressure stable at 7.43 bar (0.0σ)",
+    "Vibration, bearing band, separator dp, motor current all within ±1.2σ",
+    "No completed service jobs recorded at 12,871 h (interval 4,000 h)"
+   ],
+   "recommended_action": "Replace the air intake filter element and check the filter housing and seals. Check the filter restriction indicator. Since no service is recorded, do the full overdue service (oil, oil filter, separator) and inspect the inlet for contamination.",
+   "input_tokens": 14931,
+   "output_tokens": 901,
+   "error": null
+  },
+  {
+   "case_id": "m30-2026-12-07",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Oil separator pressure drop has climbed steadily from normal to +9.3σ over about 3 weeks (0.26 to 0.47 bar raw). Motor current is slowly rising (+1.4σ). All other signals are normal, so this is an isolated separator clog. No service is recorded in the system (23,405 h), so the separator is likely original.",
+   "evidence": [
+    "Separator dp corrected deviation +9.3σ, trend +0.66σ/day",
+    "Separator dp raw 0.268 → 0.470 bar in 3 weeks",
+    "Motor current +1.4σ, rising (+0.16σ/day)",
+    "Temperatures, vibration, filter dp, pressure and dew point all within ±1.5σ",
+    "No completed service jobs recorded; 23,405 running hours"
+   ],
+   "recommended_action": "Replace the oil separator element and the oil filter, and check the oil condition and scavenge line. Verify separator dp returns to about 0.25 bar and motor current normalises. Schedule soon, since dp is still rising.",
+   "input_tokens": 15452,
+   "output_tokens": 834,
+   "error": null
+  },
+  {
+   "case_id": "m28-2026-11-09",
+   "failure_mode": "MOTOR_OVERHEAT",
+   "confidence": "medium",
+   "agrees_with_model": false,
+   "summary": "The model sees nothing, but the motor winding temperature has risen steadily since about 10-29 and is now +4.9 to +6 sigma. Motor current is mildly elevated (+1.8 sigma, rising). Oil and discharge temperatures, vibration and pressure are normal, so this is not a general cooling or airend problem. Separator dP was very high (+23 to +29 sigma) until the fault stop on 10-26 and normal since, which suggests the separator was replaced or cleared, but this is not in the service records. Motor overheating (cooling air path, fan, terminals or winding) is the likely cause.",
+   "evidence": [
+    "Winding temp deviation +0.9 (10-28) to +5.5 (11-03) to +4.9 (11-08) sigma, trend +0.18/day",
+    "Motor current +1.8 sigma and rising, while load is -1.1 sigma",
+    "Oil temp -0.6 and discharge temp -0.2 sigma, so no general thermal problem",
+    "Separator dP fell from 0.79 to 0.20 bar after the fault stop on 10-26, with no job recorded",
+    "Vibration and bearing band are normal (-0.2 and +0.3 sigma)"
+   ],
+   "recommended_action": "Check the motor cooling fan, cooling air path and motor fins for dust and blockage. Inspect the terminal connections and the VSD output. Check the winding insulation resistance and phase current balance. Confirm what was done to the separator around 10-26 and record it.",
+   "input_tokens": 15008,
+   "output_tokens": 1098,
+   "error": null
+  },
+  {
+   "case_id": "m31-2026-08-31",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Air intake filter pressure drop is rising steadily, from normal to +10σ in about 2 weeks, while all other signals are normal. This is an isolated clogged air filter. No service is recorded in the system despite 17,138 h (interval 4000 h), so the filter is likely long overdue.",
+   "evidence": [
+    "Air filter dp corrected deviation 0.5σ (Aug 14) to 10.0σ (Aug 30), trend +0.65σ/day",
+    "Raw filter dp 16.5 mbar to 41.9 mbar (baseline 16.3)",
+    "Vibration, bearing band, separator dp, temperatures and current all within ±2σ",
+    "No completed service jobs recorded at 17,138 h"
+   ],
+   "recommended_action": "Replace the air intake filter element and inspect the intake housing. Check service records and perform any overdue maintenance (oil, separator, filters). Verify filter dp returns to ~16 mbar.",
+   "input_tokens": 14782,
+   "output_tokens": 763,
+   "error": null
+  },
+  {
+   "case_id": "m28-2026-10-26",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Separator pressure drop has risen steadily from 11σ to 27σ above normal (0.41 to 0.74 bar raw) over 3 weeks, and motor current is rising with it (3.8σ). Other signals are normal. This is a classic clogged oil separator. No service is recorded in the system despite 29,289 h, so the separator is probably well overdue.",
+   "evidence": [
+    "Separator dp 27.1σ above normal, up from 11σ; raw 0.41 to 0.74 bar (baseline 0.205)",
+    "Motor current 3.8σ above normal, trend +0.27σ/day",
+    "Vibration, bearing band, air filter dp and pressure are all within ±0.5σ",
+    "Temperatures are slightly below normal, which fits cooler ambient air, so this is not an oil or cooling fault",
+    "No completed service jobs recorded at 29,289 h"
+   ],
+   "recommended_action": "Replace the oil separator element and the oil filter, and check the oil condition and scavenge line. Do the overdue service and verify that the separator dp returns to about 0.2 bar. Do this soon, because the machine is rising fast.",
+   "input_tokens": 14917,
+   "output_tokens": 861,
+   "error": null
+  },
+  {
+   "case_id": "m32-2026-08-10",
+   "failure_mode": "UNCLEAR",
+   "confidence": "low",
+   "agrees_with_model": false,
+   "summary": "Corrected data shows no clear developing fault. Discharge pressure is slightly low (-0.9 to -1.9σ in the last week), but that is within normal noise and no other signal moves with it. The model's 3.8σ figure appears to come from raw values. The machine has no recorded service at 15,329 h against a 4000 h interval, so it is overdue.",
+   "evidence": [
+    "Corrected pressure deviation -0.9σ to -1.9σ over the last 5 days, no trend",
+    "Temperatures, current, vibration, bearing band all within ±1.8σ (temps slightly low)",
+    "Air filter dp +0.2σ and separator dp -0.3σ corrected; raw rises are seasonal/load effects",
+    "No completed service jobs recorded; 15,329 h vs 4000 h interval"
+   ],
+   "recommended_action": "Do the overdue routine service. Check the inlet valve for sticking or leakage and the unloader and regulation for pressure stability. Check the pressure sensor. Replace the filters and oil as due.",
+   "input_tokens": 15531,
+   "output_tokens": 960,
+   "error": null
+  },
+  {
+   "case_id": "m34-2026-08-24",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Separator pressure drop is rising steadily (raw 0.18 to 0.347 bar in 2 weeks, +7.8σ) and motor current is starting to follow (+1.5σ). Temperatures, vibration, filter and pressure are normal, so this is an isolated separator clog. No service is recorded in the system despite 21,114 h, so the separator is probably overdue.",
+   "evidence": [
+    "Separator dp +7.8σ, raw 0.177→0.347 bar since 3 Aug, trend +0.86σ/day",
+    "Motor current +1.5σ, rising from +0.1σ on 12 Aug",
+    "Oil/discharge temp, winding temp, vibration all within ±1σ",
+    "Air filter dp +0.2σ, pressure +0.1σ: no other fault",
+    "No service jobs recorded at 21,114 h (interval 4000 h)"
+   ],
+   "recommended_action": "Replace the oil separator element and the oil filter, check the scavenge line, and check the oil condition. Since no service is on record, do the full service. Schedule within days, before the separator dp gets higher.",
+   "input_tokens": 14841,
+   "output_tokens": 817,
+   "error": null
+  },
+  {
+   "case_id": "m35-2026-10-26",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "No developing fault is visible. Almost all signals are within ±1.5 sigma of the machine's normal. Oil temperature is slightly high (+2.3 sigma, rising) and discharge temperature is a little high (+1.2), but nothing else moves with them. Motor current, winding temperature and filter and separator pressure drops are normal. The machine has no recorded service at 6356 h against a 4000 h interval, so it is overdue.",
+   "evidence": [
+    "Oil temp corrected deviation +2.3 sigma on last day, trend +0.33 sigma/day",
+    "Discharge temp +1.2 sigma, no other signal moving with it",
+    "Vibration, bearing band, filter dp, separator dp, dew point all within ±1 sigma",
+    "Running 6356 h, no service jobs recorded (interval 4000 h)"
+   ],
+   "recommended_action": "Schedule the overdue routine service. Change oil and filters, and check the oil level and condition. Re-check oil temperature afterwards. If it stays high, inspect the oil cooler for fouling.",
+   "input_tokens": 15404,
+   "output_tokens": 888,
+   "error": null
+  },
+  {
+   "case_id": "m33-2026-08-17",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "The air intake filter is clearly clogged. Its pressure drop has risen steadily from about 26 to 57 mbar (+12.7σ) over three weeks. Oil and discharge temperatures are also 2-3σ high, probably from the restricted intake. Vibration, separator, dew point and winding temperature are normal. The machine has no recorded service at 11,314 h against a 4,000 h interval, so oil and cooler condition also need a check.",
+   "evidence": [
+    "Air filter dp 12.7σ above normal (57.5 vs baseline 22.9 mbar), rising about 0.5σ/day",
+    "Oil temperature +3.1σ and discharge temperature +2.1σ over the last week",
+    "Load share +1.6σ, trending up +0.3σ/day",
+    "Vibration, bearing band, separator dp and dew point all within ±0.5σ",
+    "No service jobs on record at 11,314 h, interval 4,000 h"
+   ],
+   "recommended_action": "Replace the air intake filter element soon, as the model estimates failure within days. Inspect the intake for debris. Do the overdue service: check oil condition and change oil and oil filter, and inspect the cooler for fouling. Re-check oil and discharge temperatures after the filter change.",
+   "input_tokens": 15652,
+   "output_tokens": 969,
+   "error": null
+  },
+  {
+   "case_id": "m40-2026-10-26",
+   "failure_mode": "OIL_DEGRADATION",
+   "confidence": "medium",
+   "agrees_with_model": false,
+   "summary": "Oil and discharge temperatures have risen steadily to well above this machine's normal, even after correction for load and room temperature. Dew point is normal apart from a short excursion on Oct 5-6 that has since recovered, so the dryer is not the cause. The machine has no recorded service in 26,966 h against a 4,000 h interval, which fits degraded oil. Cooler fouling is less likely because room temperature is low, but it cannot be fully excluded.",
+   "evidence": [
+    "Oil temp corrected deviation rose from +1.9σ (Oct 5) to +6.2σ (Oct 25)",
+    "Discharge temp deviation +4.6σ, up from about +1σ in early October",
+    "Dew point deviation about 0σ since Oct 7 (only +1.0σ last day); earlier spike of +14 to +18σ on Oct 5-6",
+    "Motor current, separator dp, filter dp and vibration all within ±1σ",
+    "No completed service jobs recorded at 26,966 h (interval 4,000 h)",
+    "Fault stops on Oct 6-7 coincided with the dew point spike"
+   ],
+   "recommended_action": "Check oil condition and level, then change oil and oil filter. Inspect the oil cooler for fouling and the thermostatic valve. Check the dryer condensate drain and function, given the Oct 5-6 dew point event and fault stops. Carry out the overdue full service.",
+   "input_tokens": 15886,
+   "output_tokens": 1050,
+   "error": null
+  },
+  {
+   "case_id": "m40-2026-10-05",
+   "failure_mode": "DRYER_FAILURE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Pressure dew point after the dryer has risen sharply over the last 3 running days (raw 3.4 to 7.5 °C). All other signals are normal, so the fault is isolated to the dryer. The compressor itself looks healthy. Note that no service is recorded in the system despite 26,730 h.",
+   "evidence": [
+    "Dew point deviation 1.3σ, 3.6σ, 6.2σ on the last 3 running days; trend +1.15σ/day",
+    "Raw dew point 3.1-3.6 °C normally, now 7.53 °C",
+    "Vibration, bearing band, filter dp, separator dp, current and winding temp all within ±1σ",
+    "Oil and discharge temp only about +1σ, not significant; ambient is lower than baseline so it is not heat-driven",
+    "No service jobs on record at 26,730 h (4,000 h interval)"
+   ],
+   "recommended_action": "Check the refrigerated dryer: refrigerant circuit and compressor, condenser cleanliness and fan, evaporator/hot-gas bypass, condensate drain, and the dryer's own temperature sensor. Verify the dew point with a reference measurement. Also check the compressor's service status, since no service history is recorded.",
+   "input_tokens": 15714,
+   "output_tokens": 880,
+   "error": null
+  },
+  {
+   "case_id": "m43-2026-09-28",
+   "failure_mode": "OIL_SEPARATOR_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Separator pressure drop has risen steadily for 3 weeks and is now 0.95 bar (+32.9σ), with motor current rising in step (+4.2σ). This matches a clogged oil separator. The air intake filter is also clearly clogging (+10.6σ), a second issue that adds to motor load. Vibration, temperatures, pressure and dew point are normal. No service is recorded in 35,500 h.",
+   "evidence": [
+    "Separator dp 0.42 -> 0.95 bar in 21 days, +32.9σ, trend +1.55σ/day",
+    "Motor current +4.2σ (raw 78.8 A vs 67.0 baseline), rising since 09-07",
+    "Air filter dp 29.8 -> 54.2 mbar, +10.6σ",
+    "Vibration, bearing band, oil/discharge temp, dew point all within ±1σ",
+    "No completed service jobs in 35,516 h"
+   ],
+   "recommended_action": "Replace the oil separator element and the oil filter, and check oil condition. Also replace the air intake filter element. Check motor current afterwards. Do this within days, as the separator is rising quickly.",
+   "input_tokens": 16034,
+   "output_tokens": 920,
+   "error": null
+  },
+  {
+   "case_id": "m47-2026-08-31",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "The air intake filter pressure drop has risen steadily for 3 weeks, from 2σ to 13.8σ above normal (21.8 to 52.8 mbar). Other signals are normal, so this is an isolated filter clog and not a wider fault. The machine has never been serviced and is at 5716 h against a 4000 h interval, so the filter is probably overdue.",
+   "evidence": [
+    "Air filter dp 13.8σ above normal, raw 52.8 mbar vs baseline 16.9",
+    "Trend +0.55σ/day, rising every week since 08-10",
+    "Motor current -1.3σ, load 0.2σ, vibration, separator dp and temperatures all within normal range",
+    "No service on record; 5716 h vs 4000 h interval"
+   ],
+   "recommended_action": "Replace the air intake filter element soon, as the model estimates failure within days. Check the filter housing and intake for blockage or leaks. Since the machine is overdue for its 4000 h service, do the full service at the same visit (oil, oil filter, separator check).",
+   "input_tokens": 15506,
+   "output_tokens": 884,
+   "error": null
+  },
+  {
+   "case_id": "m18-2026-08-10",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within this machine's normal range, with no sustained trend. The slightly lower temperatures and load over the last days are explained by lower load. No developing fault.",
+   "evidence": [
+    "Bearing band deviation -0.3 sigma, vibration RMS -0.3 sigma",
+    "Air filter dp +0.1 sigma, motor current +0.3 sigma",
+    "Discharge temp -1.0 sigma, oil temp -1.4 sigma (slightly low, load falling)",
+    "Model: health 97.7, p_fail_7d 0.0"
+   ],
+   "recommended_action": "No action needed. Perform routine service at 8000 h (currently 6626 h).",
+   "input_tokens": 14298,
+   "output_tokens": 624,
+   "error": null
+  },
+  {
+   "case_id": "m43-2026-10-05",
+   "failure_mode": "AIR_FILTER_CLOG",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "Air intake filter pressure drop has risen steadily for 3 weeks, from 4.5σ to 15.7σ (65.6 mbar against a baseline of 23.8). No other signal moves with it. Separator pressure drop also climbed to about 35σ until the fault stop on 29-30 Sep, then returned to normal. No job is recorded for that, so the separator may have been changed or reset without being logged. Motor current is now about -2.5σ, which is unexplained and may be linked to that event.",
+   "evidence": [
+    "Air filter dp 15.7σ above normal on 4 Oct (65.6 mbar vs baseline 23.8), trend +0.63σ/day",
+    "Filter dp rose every day for 3 weeks, from 36 to 66 mbar",
+    "Bearing band, vibration, oil, discharge and winding temperatures all within ±1σ",
+    "Separator dp reached 34.8σ (0.99 bar), then fell to 0.28 bar after fault stops on 29-30 Sep",
+    "Motor current changed from +5.1σ to -2.7σ after the stops, and no service job is logged"
+   ],
+   "recommended_action": "Replace the air intake filter element as soon as possible and check the intake for blockage. Check whether the oil separator was changed around 29-30 Sep, and record it. Confirm the separator dp sensor reading is plausible. Check why motor current is now below normal, and check the oil level and quality.",
+   "input_tokens": 16188,
+   "output_tokens": 1077,
+   "error": null
+  },
+  {
+   "case_id": "m3-2026-08-10",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range, with no trends over the last 21 days. Vibration, temperatures, current, pressure and filter pressure drop all sit within about ±1 sigma of the machine's own baseline. No developing fault. Note that no service job is recorded despite 18,700 h and an 8,000 h interval, so the service records should be checked.",
+   "evidence": [
+    "Bearing band deviation -0.3 sigma, vibration RMS +0.1 sigma (last day)",
+    "Oil temp +1.4 sigma on 8/6, back to 0 since; 7d trend 0.14 sigma/day, no sustained rise",
+    "Air filter dp -0.1 sigma, motor current -0.5 sigma, winding temp +0.2 sigma",
+    "Discharge pressure 6.89 bar vs 6.90 baseline, no faults stops",
+    "No service jobs recorded at 18,700 h (interval 8,000 h)"
+   ],
+   "recommended_action": "No repair needed. Check the service records and confirm whether the routine interval service was done at the next visit; plan one if it was not.",
+   "input_tokens": 14089,
+   "output_tokens": 802,
+   "error": null
+  },
+  {
+   "case_id": "m40-2026-11-02",
+   "failure_mode": "UNCLEAR",
+   "confidence": "low",
+   "agrees_with_model": false,
+   "summary": "Oil and discharge temperatures ran +3 to +7 sigma above normal from about Oct 14 to Oct 26. Other signals stayed normal. After fault stops on Oct 27-28 they returned to normal (about -0.5 sigma). The pattern fits an overheating episode with a temporary cause such as cooler fouling, low oil or poor ventilation, but it has cleared. There is no fault-log or service record to confirm the cause, so no fault is confirmed. The model's \"healthy\" view fits the current state but misses the recent episode.",
+   "evidence": [
+    "Oil temp corrected deviation +2.0 to +7.6 sigma Oct 12-26, back to -0.8 on Nov 1",
+    "Discharge temp +1.6 to +6.0 sigma until Oct 26, -0.4 on Nov 1",
+    "Fault stops on Oct 27 and Oct 28",
+    "Vibration, motor current, filter dp, separator dp and dew point all within ±1 sigma",
+    "No completed service jobs at 27,032 h, with a 4,000 h service interval"
+   ],
+   "recommended_action": "Read the fault log for the Oct 27-28 stops. Check oil level and condition, and clean the cooler and ventilation. Check the thermostatic valve. Since no service is recorded in the system, check whether service is overdue. Watch the temperatures for recurrence.",
+   "input_tokens": 15740,
+   "output_tokens": 1236,
+   "error": null
+  },
+  {
+   "case_id": "m29-2026-08-10",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All corrected signals are within about ±1.5 sigma with no trends. Raw deviations (separator dp, filter dp, current) come from load and seasonal effects and vanish after correction. No developing fault. Note: no service job is recorded despite 11,191 h against a 4,000 h interval, so service records should be checked.",
+   "evidence": [
+    "Corrected deviations of all signals within ±1.6 sigma",
+    "Air filter dp corrected -0.3 sigma (raw +3.3 is load/season)",
+    "Separator dp corrected -0.1 sigma, motor current -0.2 sigma",
+    "Bearing band -0.2 sigma, vibration RMS 0.0 sigma",
+    "No service jobs recorded at 11,191 h (interval 4,000 h)"
+   ],
+   "recommended_action": "No repair needed. Verify the service history; if routine service is overdue, schedule it at the next convenient window.",
+   "input_tokens": 14622,
+   "output_tokens": 707,
+   "error": null
+  },
+  {
+   "case_id": "m28-2026-08-17",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All corrected signals are within about ±1 sigma of the machine's own baseline. No signals move together in a fault pattern. The raw filter and separator pressure drops fell sharply after 2026-08-10, which looks like a filter and separator element change. No such job is recorded.",
+   "evidence": [
+    "Corrected deviations of vibration, bearing band, temperatures and current are all between -0.9 and +1.0 sigma over the last 7 days",
+    "Raw air filter dp fell from ~23 to ~14 mbar after 08-10, and raw separator dp from ~0.30 to ~0.15 bar, while corrected values stay at +0.4 and -0.8 sigma",
+    "Discharge pressure is stable at 7.4 bar (+0.1 sigma)",
+    "No fault stops, and the model health is 97.3 with p_fail_7d at 0.01"
+   ],
+   "recommended_action": "No repair needed. Check whether the filter and separator elements were replaced around 08-10 and add that to the service record. Otherwise continue the routine service. The machine is at 28,089 h on a 4,000 h interval and has no recorded service jobs, so check that the service schedule is up to date.",
+   "input_tokens": 14797,
+   "output_tokens": 877,
+   "error": null
+  },
+  {
+   "case_id": "m7-2026-09-28",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range for this machine, with no trends. Raw seasonal drops (ambient, temperatures) disappear after correction. No fault is developing. Note: no service job is recorded despite 14,191 h and a 4000 h interval, so the service records should be checked.",
+   "evidence": [
+    "All corrected deviations within about ±1.9 sigma; latest values ≤0.6 sigma",
+    "Bearing band 0.1 sigma, vibration RMS 0.6 sigma, no trend",
+    "Separator dp raw +2.2 sigma, but corrected -0.1 sigma",
+    "Filter dp 0.1 sigma, dew point -0.3 sigma, pressure 0.3 sigma",
+    "Model health 98.4, p_fail_7d 0.0"
+   ],
+   "recommended_action": "No repair needed. Verify service records: no completed service is in the system at 14,191 h (interval 4000 h); confirm routine maintenance was done and schedule it if not.",
+   "input_tokens": 15226,
+   "output_tokens": 725,
+   "error": null
+  },
+  {
+   "case_id": "m10-2026-08-31",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "No developing fault. Pressure, current, vibration, filter and separator signals are all within about 1 sigma of normal. Oil and discharge temperatures are 2-3.6 sigma below normal, which is the opposite of overheating or degradation. This is probably the cooler ambient or a correction effect, since ambient is down only about 1.5 C. No routine service is recorded although the 4000 h interval is passed (4645 h).",
+   "evidence": [
+    "Bearing band +0.6 sigma, vibration RMS +0.2 sigma: no bearing wear",
+    "Air filter dp +0.7 sigma, separator dp -0.1 sigma, motor current +0.8 sigma: no clogging",
+    "Discharge temp -2.6 sigma and oil temp -2.6 sigma (cooler than normal, not hotter)",
+    "4645 running hours vs 4000 h service interval, no service job recorded"
+   ],
+   "recommended_action": "No fault repair needed. Schedule the overdue routine service (oil, filters, separator check). Check that the oil and discharge temperature sensors and the thermostatic valve work correctly, because readings are unusually low.",
+   "input_tokens": 14816,
+   "output_tokens": 916,
+   "error": null
+  },
+  {
+   "case_id": "m4-2026-10-19",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range after correction for load and ambient temperature. There are no trends and no fault stops. Lower raw temperatures are seasonal, because ambient is about 6 °C below baseline.",
+   "evidence": [
+    "All corrected deviations between -1.5 and +1.3 sigma",
+    "Bearing band deviation +0.2 sigma, vibration RMS -0.3 sigma",
+    "Air filter dp -0.2 sigma, motor current +0.6 sigma",
+    "Model health 95.5, p_fail_30d 0.1; no fault stops in 21 days"
+   ],
+   "recommended_action": "No action needed. Continue routine service at the 8000 h interval (currently 5232 h).",
+   "input_tokens": 13926,
+   "output_tokens": 640,
+   "error": null
+  },
+  {
+   "case_id": "m10-2026-11-09",
+   "failure_mode": "NONE",
+   "confidence": "medium",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range after correction for load and ambient temperature. Oil temperature is slightly high (up to +1.8 sigma in the last 3 days, +2.4 on one day) with discharge temperature at +1.4 sigma. Other signals do not move with them, so this is not a fault pattern yet. The machine has 5445 h and no recorded service against a 4000 h interval, so service looks overdue.",
+   "evidence": [
+    "Vibration RMS -0.4 sigma, bearing band +0.4 sigma: no bearing wear",
+    "Filter dp -0.2 sigma, separator dp -0.1 sigma, motor current +0.2 sigma: no clogging",
+    "Oil temp +1.8 sigma, discharge temp +1.4 sigma in the last 3 days, mild and not confirmed by other signals",
+    "5445 running hours, no service recorded, interval 4000 h"
+   ],
+   "recommended_action": "No fault repair needed. Schedule the overdue routine service (oil, filters, separator) at the next convenient time. Check oil level and cooler cleanliness during the visit, and watch the oil temperature trend.",
+   "input_tokens": 14763,
+   "output_tokens": 875,
+   "error": null
+  },
+  {
+   "case_id": "m44-2026-11-09",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within the machine's normal range after correction for load, room temperature and service phase. Raw separator and filter pressure drops are slightly higher and temperatures lower than the baseline, but this is seasonal; the corrected values are flat. No service is recorded at 11,405 h against a 4,000 h interval, so the service history should be checked.",
+   "evidence": [
+    "All corrected deviations within about ±1.5 sigma over 21 days, no trends",
+    "Separator dp raw 0.283 bar (+4.6 sigma vs baseline) but corrected -0.1 sigma",
+    "Bearing band 0.0 sigma, vibration RMS 0.0 sigma",
+    "No fault stops; 24 h/day running; model health 97.6, p_fail_30d 0.06",
+    "No completed service jobs recorded at 11,405 h (interval 4,000 h)"
+   ],
+   "recommended_action": "No fault repair needed. Check whether past services were done but not recorded; if not, schedule the routine service (oil, filters, separator) at the next convenient slot.",
+   "input_tokens": 15788,
+   "output_tokens": 823,
+   "error": null
+  },
+  {
+   "case_id": "m16-2026-11-23",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within this machine's normal range over the last 21 days, with no rising trends. Vibration, bearing band, filter dP, current and pressure are all near 0 sigma. Temperatures are slightly below baseline, which fits the colder room (about 13 °C against 19.6 °C at baseline). The system has no service jobs recorded, although the machine has 31,884 h on an 8,000 h interval.",
+   "evidence": [
+    "Bearing band deviation -0.5 to +0.5 sigma; vibration RMS about +0.2 sigma",
+    "Air filter dP corrected deviation about 0 sigma (last day +0.5)",
+    "Motor current 0.0 sigma and winding temperature -0.2 sigma on the last day",
+    "Discharge pressure 6.89 bar, deviation 0.0 sigma",
+    "No fault stops; 24 h/day running"
+   ],
+   "recommended_action": "No corrective action needed. Check the service records, because none are logged for 31,884 h. If the scheduled service is overdue, do it at the next planned visit.",
+   "input_tokens": 14470,
+   "output_tokens": 793,
+   "error": null
+  },
+  {
+   "case_id": "m36-2026-11-23",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range for this machine over 21 days, with no trends and no fault stops. The model also sees no fault. Note: the service history shows no completed jobs at 13,942 h with a 4000 h interval, so a routine service may be overdue or unrecorded.",
+   "evidence": [
+    "All corrected deviations within ±1.8 sigma (mostly <1)",
+    "Bearing band +0.3 sigma, vibration RMS -0.1 sigma",
+    "Filter dp -0.8 sigma, separator dp -0.4 sigma, dew point -0.1 sigma",
+    "Model health 99.3, p_fail_30d 0.02",
+    "No service jobs recorded at 13,942 h (interval 4000 h)"
+   ],
+   "recommended_action": "No fault-driven action needed. Check the service records and carry out the routine scheduled service if it has not been done.",
+   "input_tokens": 15222,
+   "output_tokens": 691,
+   "error": null
+  },
+  {
+   "case_id": "m22-2026-11-23",
+   "failure_mode": "NONE",
+   "confidence": "high",
+   "agrees_with_model": true,
+   "summary": "All signals are within normal range after correction for load, room temperature and service phase. There is no trend and no signals moving together. Raw temperatures are lower than baseline only because of the colder season. The system has no service jobs recorded, even though the machine has 30,840 h against an 8,000 h interval, so the records may be incomplete.",
+   "evidence": [
+    "Corrected deviations of all signals within about ±2 sigma over 21 days (latest: bearing band 0.1, vibration 0.2, filter dp -0.2)",
+    "Discharge temperature +1.1 sigma and oil temperature +0.9 sigma on the last day only, with no sustained trend (7-day trend about 0.1 sigma/day)",
+    "Pressure stable at about 6.91 bar, with no fault stops and 24 h/day running",
+    "Model: health 97, p_fail_7d 0.0"
+   ],
+   "recommended_action": "No corrective action needed. Check that the service records are complete, since none are logged for 30,840 running hours. Confirm the service status at the next routine visit.",
+   "input_tokens": 14473,
+   "output_tokens": 790,
+   "error": null
+  }
+ ]
+}

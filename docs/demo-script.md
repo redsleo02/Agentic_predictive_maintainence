@@ -8,8 +8,9 @@ a planned, confirmed and completed maintenance job, then the business result.
 ```bash
 cd web && npm install && npm run build && cd ../backend
 uv sync
-uv run apm reset-db                 # fictional fleet: 10 customers, 50 compressors, 8 technicians
-uv run apm simulate                 # one year of hourly sensor data with failures
+# Demo fleet: 1 machine down, 3 at risk incl. a Code Red. reset-db deletes the current data!
+uv run apm reset-db --reference-date 2026-12-07 --seed 2
+uv run apm simulate --reference-date 2026-12-07 --seed 2   # one year of hourly sensor data
 uv run apm assess                   # ML health assessment of every machine
 uv run apm plan                     # this week's schedule
 uv run apm evaluate-strategies --report ../docs/phase8-evaluation.md \
@@ -31,9 +32,9 @@ hour; AeroComp's service team works reactively with emergency call-outs and over
 
 - *Overview*: fleet status, machines at risk, expected cost of this week's plan vs naive
   dispatching.
-- *Fleet & customers* → click the top machine at risk: the explanation ("pressure drop
-  across air intake filter 8σ above normal, trend +0.7σ/day, estimated failure in ~11
-  days") and the sensor charts where the rising filter pressure drop is visible.
+- *Fleet & customers* → click machine 42 (Bodensee Glas): the explanation ("pressure drop
+  across oil separator 3.6σ above normal, trend +0.4σ/day, estimated failure in ~25 days"),
+  the agent's diagnosis and the sensor charts.
 - Say: the model learns each machine's normal behaviour (load, temperature, season) and
   flags deviations; back-test: 87 % of failures warned at least 3 days ahead, median 21 days ahead
   (`docs/phase2-evaluation.md`).

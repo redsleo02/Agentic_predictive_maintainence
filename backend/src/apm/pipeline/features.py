@@ -6,8 +6,10 @@ Approach (standard condition-monitoring practice):
    the signal *should* be given the operating conditions (load, room temperature, position
    in the service interval). It is refitted every two weeks per machine on the window from
    120 to 45 days back, with robust trimming. The lag keeps a developing fault out of its
-   own baseline; the weekly refit follows the seasons. Until enough history exists, the
-   first ``initial_days`` are used.
+   own baseline; the regular refit follows the seasons. The days before every breakdown
+   known at that time are left out (and replaced by older healthy days): otherwise a past
+   fault is learned as "normal" and distorts all later readings. Until enough history
+   exists, the first ``initial_days`` are used.
 2. **Residual z-scores.** ``z = (actual - expected) / robust std of baseline residuals``.
    A healthy machine has z ≈ 0 whatever the season or load.
 3. **Daily features.** Per machine and day: median z per signal, its 7-day trend
@@ -45,6 +47,9 @@ FFILL_DAYS = 3
 BASELINE_WINDOW = (120, 45)  # days back: [t - 120d, t - 45d)
 MIN_BASELINE_DAYS = 30
 REFIT_DAYS = 14
+# Days before a breakdown that count as "fault developing" and are kept out of baselines.
+FAULT_LEAD_DAYS = 45
+MAX_BASELINE_AGE_DAYS = 270  # how far back to look for healthy days instead
 
 
 @dataclass(frozen=True)
@@ -86,10 +91,40 @@ def _robust_fit(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, float] | None
     return coef, max(mad, 1e-6)
 
 
-def _residual_z(run: pd.DataFrame, signal: str, interval: int, initial_days: int) -> np.ndarray:
+def _next_breakdown(tel: pd.DataFrame, ts: np.ndarray) -> np.ndarray:
+    """Start of the next fault stop after each time in ``ts`` (NaT if none)."""
+    fault = tel["fault"].to_numpy().astype(bool)
+    starts = tel["ts"].to_numpy()[fault & ~np.r_[False, fault[:-1]]]
+    padded = np.append(starts, np.datetime64("NaT", "ns"))
+    return padded[np.searchsorted(starts, ts)]
+
+
+def _baseline_rows(
+    ts: np.ndarray, breakdown: np.ndarray, at: np.datetime64, start: np.datetime64
+) -> np.ndarray | None:
+    """Rows for the baseline used from ``at`` on: the latest healthy days that are old
+    enough. None if there are too few. Only breakdowns before ``at`` are known."""
+    day = np.timedelta64(1, "D")
+    newest, length = BASELINE_WINDOW[1], BASELINE_WINDOW[0] - BASELINE_WINDOW[1]
+    lo = np.searchsorted(ts, max(start, at - MAX_BASELINE_AGE_DAYS * day))
+    hi = np.searchsorted(ts, at - newest * day)
+    rows = np.arange(lo, hi)
+    # NaT compares as False, so rows without a later breakdown stay.
+    developing = (breakdown[rows] < at) & (breakdown[rows] - ts[rows] <= FAULT_LEAD_DAYS * day)
+    rows = rows[~developing]
+    dates = ts[rows].astype("datetime64[D]")
+    latest = np.unique(dates)[-length:]
+    if len(latest) < MIN_BASELINE_DAYS:
+        return None
+    return rows[dates >= latest[0]]
+
+
+def _residual_z(
+    run: pd.DataFrame, signal: str, interval: int, initial_days: int, breakdown: np.ndarray
+) -> np.ndarray:
     """Residual z-scores with a baseline refitted every REFIT_DAYS on a lagged window.
 
-    ``run`` must be sorted by ``ts``; windows are found with binary search.
+    ``run`` must be sorted by ``ts``; ``breakdown``: next breakdown after each row.
     """
     z = np.full(len(run), np.nan)
     if run[signal].notna().sum() < 50:
@@ -109,7 +144,10 @@ def _residual_z(run: pd.DataFrame, signal: str, interval: int, initial_days: int
             lo, hi = start, start + initial_days * day
         a, b = pos(week_start), pos(week_end)
         if b > a:
-            fit = _robust_fit(x_all[pos(lo) : pos(hi)], y_all[pos(lo) : pos(hi)])
+            rows = _baseline_rows(ts, breakdown, week_start, start)
+            if rows is None:
+                rows = np.arange(pos(lo), pos(hi))
+            fit = _robust_fit(x_all[rows], y_all[rows])
             if fit is not None:
                 coef, scale = fit
                 z[a:b] = (y_all[a:b] - x_all[a:b] @ coef) / scale
@@ -127,11 +165,12 @@ def machine_daily_features(
     run = tel[tel["running"] == 1].copy()
     days = pd.date_range(tel["ts"].min().normalize(), tel["ts"].max().normalize(), freq="D")
     run["date"] = run["ts"].dt.normalize()
+    breakdown = _next_breakdown(tel, run["ts"].to_numpy())
 
     out = pd.DataFrame(index=days)
     out.index.name = "date"
     for s in MONITORED:
-        run[f"z_{s}"] = _residual_z(run, s, info.service_interval_h, initial_days)
+        run[f"z_{s}"] = _residual_z(run, s, info.service_interval_h, initial_days, breakdown)
         out[f"z_{s}"] = run.groupby("date")[f"z_{s}"].median()
 
     if "z_discharge_pressure_bar" in run:

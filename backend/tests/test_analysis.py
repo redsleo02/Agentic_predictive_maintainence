@@ -120,3 +120,25 @@ def test_assess_fleet_stores_assessments(session, simulated):
     assert result["health_score"].between(0, 100).all()
     assert (result.loc[result.down_now, "failure_mode"] == "DOWN").all()
     assert result["explanation"].notna().all()
+
+
+def test_past_fault_does_not_become_the_normal_state():
+    """A breakdown inside the baseline window must not distort the readings after it."""
+    tel = telemetry(260, [bearing(90, 150)])
+    z = machine_daily_features(tel, INFO).set_index("date")["z_vibration_bearing_band_g"]
+    start = tel["ts"].min().normalize()
+    after = z[start + pd.Timedelta(days=200) : start + pd.Timedelta(days=255)]
+    assert after.abs().median() < 1.0
+    # The fault itself still stands out.
+    assert z[start + pd.Timedelta(days=140) : start + pd.Timedelta(days=148)].median() > 3
+
+
+def test_features_never_use_the_future():
+    """Cutting the data off (even before a later breakdown) must not change earlier days."""
+    tel = telemetry(260, [bearing(90, 150), bearing(170, 210)])
+    cut = tel["ts"].min().normalize() + pd.Timedelta(days=200)
+    full = machine_daily_features(tel, INFO)
+    past = machine_daily_features(tel[tel["ts"] < cut], INFO)
+    pd.testing.assert_frame_equal(
+        past.reset_index(drop=True), full[full["date"] < cut].reset_index(drop=True)
+    )
